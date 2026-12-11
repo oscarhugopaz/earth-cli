@@ -1,0 +1,18 @@
+apiVersion: earthwatch/v1
+kind: Watch
+metadata:
+  name: vineyard
+  title: Valle de Colchagua
+  description: Vine vigor and moisture through the growing season.
+spec:
+  area:
+    bbox: [-70.8, -33.6, -70.4, -33.3]
+  metrics:
+    - observation: vegetation
+      resolution: 20
+    - observation: moisture
+      resolution: 20
+  window: 90d
+  every: 24h
+  ttl: 14d
+  visibility: unlisted

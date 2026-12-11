@@ -12,3 +12,10 @@ coverage.out
 .idea/
 .vscode/
 *.swp
+
+# Earthwatch local snapshots
+/data/
+/watch/data/
+
+# Node / Deno dependencies
+node_modules/

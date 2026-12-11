@@ -1,6 +1,6 @@
 ---
 name: earth
-description: Discover Earth-observation scenes and compute supported observations using the Earth CLI. Use when working with satellite imagery, Copernicus, STAC catalogs, vegetation indices, environmental monitoring, or comparisons of areas and time windows.
+description: Discover Earth-observation scenes, compute supported observations, and run local Earthwatch definitions using the Earth CLI. Use when working with satellite imagery, Copernicus, STAC catalogs, vegetation indices, environmental monitoring, watches, or comparisons of areas and time windows.
 ---
 
 # Earth CLI
@@ -57,6 +57,18 @@ Compare can spend processing quota when credentials and time windows are present
 Use comparable areas, seasons, resolution, and cloud conditions. Begin change workflows with a dry run.
 Do not assume `change` handles every custom or categorical product correctly; check the actual plan and index mapping first.
 
+## Run a local watch
+
+```sh
+earth watch validate -f watch.yaml
+earth watch run -f watch.yaml
+```
+
+- The spec is `apiVersion: earthwatch/v1` with `spec.area.bbox`, one to three `metrics`, `window`, `every`, `ttl`, and `visibility`.
+- `earth watch run` executes once and writes `data/<name>.json`. It does not schedule or persist anything.
+- The hosted runtime (your own Supabase, Edge Function, scheduler) is documented in `watch/README.md` but is not implemented as CLI commands yet.
+- Do not invent `earth watch init`, `earth watch apply`, scheduling, or alerting commands. Do not ask for or print Supabase service keys.
+
 ## Download an asset
 
 ```sh
@@ -74,7 +86,7 @@ Inspect the item's named assets first. Downloads support HTTP(S), not S3 or prov
 - Check product units, scaling, masks, and categorical treatment before interpreting values. A median class code is not necessarily a dominant land-cover class.
 - Do not describe averaged interval percentiles as percentiles of the pooled samples.
 - `water-temperature` concerns lakes, not open-ocean SST. `aerosol` is an absorbing aerosol index, not Sentinel-3 aerosol optical depth.
-- Persistent `earth watch` monitoring is not implemented; do not invent scheduling or alerting commands.
+- Hosted `earth watch` scheduling is not implemented yet; only local one-shot `earth watch run` exists. Do not invent init/apply/scheduling commands.
 
 ## Troubleshoot
 

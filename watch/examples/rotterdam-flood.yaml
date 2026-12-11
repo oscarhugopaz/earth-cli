@@ -1,0 +1,16 @@
+apiVersion: earthwatch/v1
+kind: Watch
+metadata:
+  name: rotterdam-flood
+  title: Rotterdam water extent
+  description: Short-lived flood watch for the Rhine-Meuse delta.
+spec:
+  area:
+    bbox: [4.0, 51.8, 4.7, 52.1]
+  metrics:
+    - observation: flood
+      resolution: 30
+  window: 30d
+  every: 12h
+  ttl: 7d
+  visibility: unlisted

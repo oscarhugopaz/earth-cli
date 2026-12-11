@@ -45,6 +45,7 @@ available through one CLI, with `--json` everywhere for scripting.
   - [Observe](#observe)
   - [Compare](#compare)
   - [Change](#change)
+  - [Watch (Earthwatch)](#watch-earthwatch)
   - [Machine-readable output](#machine-readable-output)
   - [Version](#version)
   - [Configuration check](#configuration-check)
@@ -384,6 +385,41 @@ Median (p50)  +0.165
 `burnt-area`, `temperature`, `chlorophyll`, ...). `--dry-run` counts scenes for
 both windows without spending quota.
 
+### Watch (Earthwatch)
+
+`earth watch` turns an `earthwatch.yaml` definition into a reproducible watch:
+an area, one to three observations, a rolling window, a cadence, and a TTL. The
+local command executes the watch once and writes a snapshot:
+
+```console
+$ earth watch validate -f watch/examples/vineyard.yaml
+$ earth watch run -f watch/examples/vineyard.yaml
+
+watch vineyard
+  title     Valle de Colchagua
+  area      -70.8,-33.6,-70.4,-33.3
+  metrics   vegetation, moisture
+  window    90d · every 24h · ttl 14d
+  expires   2026-12-25 00:54 UTC
+  output    data/vineyard.json
+  vegetation  NDVI 0.013 · 46 scenes · 58.9% cloud
+```
+
+The snapshot is the same JSON shape used by the Earthwatch demo viewer.
+`--out` changes the directory and `--json` prints the snapshot to stdout.
+
+The hosted runtime is optional and intentionally **bring your own**:
+
+- your Supabase project holds the watches, series, RLS, Cron, and Edge Function;
+- your Copernicus credentials pay for processing;
+- your hosting serves the viewer;
+- there is no central Earthwatch database or account.
+
+The schema, resolved-plan contract, `run-watches` Edge Function, and examples
+live in [`watch/`](watch/). `earth watch init`, `earth watch apply`, and
+`earth watch viewer deploy` are the next commands. See
+[`watch/README.md`](watch/README.md) for the full design.
+
 ### Machine-readable output
 
 Every data-producing command supports `--json`, on stdout, without styling:
@@ -608,6 +644,7 @@ internal/geometry/            bbox and GeoJSON parsing
 internal/config/              defaults, XDG file, env overrides
 internal/output/              tables, JSON, color detection
 internal/skill/               embedded agent skill and safe offline installation
+watch/                        Earthwatch spec, local runner, Supabase blueprint
 internal/apperr/              errors with process exit codes
 internal/version/             build-time version metadata
 ```
@@ -662,21 +699,22 @@ the GitHub Release with SHA256 checksums, and updates the Homebrew formula in
 
 Already implemented (see [TODO.md](TODO.md) for the full list): nineteen semantic
 observations, twelve Sentinel-2 indices, `search`/`collections`/`collection`/
-`item`, `compare`, `change`, OAuth-authenticated derived products, and automatic
-releases to Homebrew.
+`item`, `compare`, `change`, OAuth-authenticated derived products, local
+`earth watch run`, and automatic releases to Homebrew.
 
 Still planned, and not claimed anywhere in the CLI:
 
 - additional EO providers (NASA, Landsat, Microsoft Planetary Computer);
 - open-ocean sea-surface temperature (needs a confirmed marine product/band);
 - remote/local raster processing for products the Statistical API cannot serve;
-- `earth watch` as a persistent Earth observation resource (area + observation
-  + provider + schedule + condition + action), with events and webhooks;
+- hosted Earthwatch commands (`earth watch init`, `apply`, `viewer deploy`) on
+  the user's own Supabase — local `earth watch run` is implemented;
 - declarative Earth observation as code (`earth.yaml`, `earth plan`,
   `earth apply`);
 - MCP integration so agents can use Earth observation as a tool.
 
-`earth-cli` is independently useful; none of these require any external runtime.
+`earth-cli` remains independently useful; the hosted watch workflow is optional
+and runs on the user's own Supabase.
 
 See [TODO.md](TODO.md) for the concrete, prioritized backlog.
 

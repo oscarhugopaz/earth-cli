@@ -53,6 +53,7 @@ Use "earth <command> --json" for stable machine-readable output.`,
 		newCompareCommand(env),
 		newChangeCommand(env),
 		newObserveCommand(env),
+		newWatchCommand(env),
 	)
 	return root
 }

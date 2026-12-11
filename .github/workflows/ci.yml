@@ -51,6 +51,50 @@ jobs:
       - name: gofmt
         run: test -z "$(gofmt -l .)"
 
+  watch:
+    name: Watch blueprint and runtime
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate SQL
+        run: |
+          npm install --no-save pgsql-parser
+          node <<'NODE'
+          const { parse } = require('pgsql-parser');
+          const fs = require('fs');
+          const sql = fs.readFileSync('watch/supabase/migrations/20261210000100_init.sql', 'utf8');
+          const ast = parse(sql);
+          console.log(`SQL parsed: ${ast.stmts ? ast.stmts.length : 'ok'} statements`);
+          NODE
+      - name: Validate plan schema and example
+        run: |
+          npm install --no-save ajv
+          node <<'NODE'
+          const Ajv2020 = require('ajv/dist/2020');
+          const fs = require('fs');
+          const schema = JSON.parse(fs.readFileSync('watch/schema/plan.schema.json', 'utf8'));
+          const example = JSON.parse(fs.readFileSync('watch/examples/plan.ndvi.json', 'utf8'));
+          const ajv = new Ajv2020({ allErrors: true, strict: false });
+          const validate = ajv.compile(schema);
+          if (!validate(example)) {
+            console.error(JSON.stringify(validate.errors, null, 2));
+            process.exit(1);
+          }
+          console.log('Plan example valid');
+          NODE
+      - name: Check Edge Function
+        working-directory: watch/supabase/functions/run-watches
+        run: npx -y deno check index.ts
+      - name: Test Edge Function helpers
+        working-directory: watch/supabase/functions/run-watches
+        run: npx -y deno test lib_test.ts
+      - name: Lint Edge Function
+        working-directory: watch/supabase/functions/run-watches
+        run: npx -y deno lint index.ts lib.ts lib_test.ts
+
   min-go:
     name: Minimum Go from go.mod
     runs-on: ubuntu-latest

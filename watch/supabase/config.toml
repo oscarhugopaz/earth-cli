@@ -1,0 +1,6 @@
+project_id = "earthwatch"
+
+[functions.run-watches]
+# The cron invokes this function with x-earthwatch-secret, not a user JWT.
+# The function fails closed if EARTHWATCH_RUNNER_SECRET is missing.
+verify_jwt = false

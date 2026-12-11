@@ -1,0 +1,16 @@
+apiVersion: earthwatch/v1
+kind: Watch
+metadata:
+  name: santiago-heat
+  title: Santiago heat island
+  description: Land surface temperature across the urban core.
+spec:
+  area:
+    bbox: [-70.75, -33.55, -70.55, -33.35]
+  metrics:
+    - observation: temperature
+      resolution: 1000
+  window: 30d
+  every: 24h
+  ttl: 30d
+  visibility: unlisted

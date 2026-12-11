@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "provider": "copernicus",
+  "observation": "vegetation",
+  "index": "ndvi",
+  "title": "NDVI",
+  "collection": "sentinel-2-l2a",
+  "processing_collection": "sentinel-2-l2a",
+  "evalscript": "//VERSION=3\nfunction setup() {\n  return {\n    input: [\"B04\", \"B08\", \"SCL\", \"dataMask\"],\n    output: [\n      { id: \"ndvi\", bands: 1, sampleType: \"FLOAT32\" },\n      { id: \"dataMask\", bands: 1 }\n    ]\n  };\n}\n\nfunction evaluatePixel(s) {\n  const ndvi = (s.B08 - s.B04) / (s.B08 + s.B04);\n  const clear = ![3, 8, 9, 10, 11].includes(s.SCL) && s.dataMask === 1;\n  return { ndvi: [ndvi], dataMask: [clear ? 1 : 0] };\n}\n",
+  "output_id": "ndvi",
+  "unit": "index",
+  "formula": "(B08 - B04) / (B08 + B04)",
+  "bbox": [-70.8, -33.6, -70.4, -33.3],
+  "window": "90d",
+  "interval": "P10D",
+  "resolution_m": 20,
+  "percentiles": ["10", "50", "90"],
+  "mask": "SCL",
+  "estimated_pu": 0.42,
+  "created_with": "earth-cli 0.6.1"
+}

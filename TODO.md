@@ -146,17 +146,24 @@ Sentinel-2 indices are available through `observe`/`earth indices`.
       indices; land cover dominates via percentiles but change is not specific).
 - [ ] **P2** Diffable JSON output and a concise human summary for `compare`.
 
-## Watch (persistent observations)
+## Watch (Earthwatch)
 
-Not implemented. Deliberately deferred.
+The functional Earthwatch implementation lives in [`watch/`](watch/). The
+landing and demo viewer remain in `oscarhugopaz/earthwatch`.
 
-- [ ] **P2** Design a `Watch` resource: area + observation + provider + schedule
-      + state/history + condition + action.
-- [ ] **P2** `earth watch` CRUD (create/list/get/delete) against a local store.
-- [ ] **P2** Scheduler and evaluation loop (cron/interval) with change detection
-      (`--change 15%`).
+- [x] **P1** Watch spec (`earthwatch.yaml`) and JSON Schema.
+- [x] **P1** Local `earth watch run` and `earth watch validate`.
+- [x] **P1** Supabase schema, RLS, quotas, TTL, share-token RPC, and resolved
+      plan contract.
+- [x] **P1** `run-watches` Edge Function (CDSE request/response validated live).
+- [ ] **P1** `earth watch init`: apply schema, Edge Function, secrets, and cron
+      to the user's own Supabase project.
+- [ ] **P1** `earth watch apply`: resolve an observation into a plan and create
+      the watch.
+- [ ] **P1** Hosted `earth watch get/list/delete/run`.
+- [ ] **P2** Viewer template and `earth watch viewer deploy`.
 - [ ] **P2** Events/webhooks (`--webhook`), with delivery retries and signing.
-- [ ] **P2** Deployment layer (potentially Plak) — must remain optional.
+- [ ] **P2** Scheduler conditions (`--change 15%`) and alerting.
 
 ## Declarative configuration (Earth Observation as Code)
 
