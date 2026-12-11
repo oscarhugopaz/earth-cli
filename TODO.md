@@ -8,7 +8,13 @@ Priority legend:
 - **P1** — high-value next features.
 - **P2** — nice to have / longer term.
 
-Status: **v0.6.1**.
+Status: **v0.6.2-dev**.
+
+## Pending
+
+### v0.6.2 — security (unreleased)
+- [x] Minimum Go raised to **1.26.12** for the `net/http` standard library
+      fixes released in Go 1.26.11/1.26.12.
 
 ## Released
 
