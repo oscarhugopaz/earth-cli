@@ -151,7 +151,7 @@ Sentinel-2 indices are available through `observe`/`earth indices`.
 The functional Earthwatch implementation lives in [`watch/`](watch/). The
 landing and demo viewer remain in `oscarhugopaz/earthwatch`.
 
-- [x] **P1** Watch spec (`earthwatch.yaml`) and JSON Schema.
+- [x] **P1** Watch spec (`earth.yaml`) and JSON Schema.
 - [x] **P1** Local `earth watch run` and `earth watch validate`.
 - [x] **P1** Supabase schema, RLS, quotas, TTL, share-token RPC, and resolved
       plan contract.

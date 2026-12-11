@@ -19,7 +19,7 @@ func newWatchCommand(env Environment) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "watch",
 		Short: "Manage ephemeral Earth watches",
-		Long: `Manage ephemeral Earth observations defined in earthwatch.yaml.
+		Long: `Manage ephemeral Earth observations defined in earth.yaml.
 
 Today the local path is available: "earth watch run" executes the watch once
 and writes a snapshot. The hosted path uses the user's own Supabase project:
@@ -43,12 +43,12 @@ func newWatchRunCommand(env Environment) *cobra.Command {
 	)
 
 	cmd := &cobra.Command{
-		Use:   "run -f watch.yaml",
+		Use:   "run -f earth.yaml",
 		Short: "Run a watch locally and write a JSON snapshot",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(file) == "" {
-				return apperr.Usage("watch run requires --file/-f <earthwatch.yaml>")
+				return apperr.Usage("watch run requires --file/-f <earth.yaml>")
 			}
 
 			spec, err := watch.Load(file)
@@ -153,12 +153,12 @@ func newWatchValidateCommand(env Environment) *cobra.Command {
 	var file string
 
 	cmd := &cobra.Command{
-		Use:   "validate -f watch.yaml",
-		Short: "Validate an earthwatch.yaml definition",
+		Use:   "validate -f earth.yaml",
+		Short: "Validate an earth.yaml definition",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(file) == "" {
-				return apperr.Usage("watch validate requires --file/-f <earthwatch.yaml>")
+				return apperr.Usage("watch validate requires --file/-f <earth.yaml>")
 			}
 			spec, err := watch.Load(file)
 			if err != nil {

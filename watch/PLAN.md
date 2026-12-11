@@ -18,7 +18,7 @@ at a time.
 ## Phase 0 — Foundation · done
 
 - [x] Public repository and landing page.
-- [x] `earthwatch.yaml` spec and JSON Schema.
+- [x] `earth.yaml` spec and JSON Schema.
 - [x] Static single-watch viewer with real Copernicus data.
 - [x] Local runner (`earth watch run`) using the Earth engine.
 - [x] CI for Go, SQL, plan schema, and Deno.
@@ -89,7 +89,7 @@ the complete backend without opening the dashboard.
 - [ ] Hosted `earth watch get/list/delete/run`.
 - [ ] JSON output everywhere.
 
-**Done when:** `earth watch up -f earthwatch.yaml` creates a watch that the
+**Done when:** `earth watch up -f earth.yaml` creates a watch that the
 Edge Function can execute.
 
 ## Phase 5 — Viewer + deploy

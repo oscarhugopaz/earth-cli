@@ -12,7 +12,7 @@ The product principle: **a YAML file or one CLI command.** The CLI does the
 wiring: schema, RLS, Edge Function, Cron, and viewer deployment.
 
 ```console
-$ earth watch up -f earthwatch.yaml --viewer vercel
+$ earth watch up -f earth.yaml --viewer vercel
 ✓ supabase ready    your-project.supabase.co
 ✓ watch vineyard    applied · 2 metrics
 ✓ viewer deployed   my-earthwatch.vercel.app
@@ -111,6 +111,9 @@ spec:
   visibility: unlisted
 ```
 
+Save the file as `earth.yaml`. The CLI accepts any path with `-f`; the
+convention is `earth.yaml`.
+
 | Field | Meaning |
 | --- | --- |
 | `area.bbox` | `[minLon, minLat, maxLon, maxLat]` in WGS84. |
@@ -192,7 +195,7 @@ production viewer template will live here when the deployer lands.
 
 ```console
 $ earth watch init --supabase <project-ref>
-$ earth watch apply -f earthwatch.yaml
+$ earth watch apply -f earth.yaml
 $ earth watch viewer deploy --target vercel
 ```
 
@@ -204,7 +207,7 @@ commands with `--print`/`--dry-run` before touching anything.
 ## Target architecture
 
 ```text
-earthwatch.yaml
+earth.yaml
       │
       ▼
 earth watch
@@ -263,7 +266,7 @@ watch/
   supabase/
     migrations/           schema, RLS, quotas, TTL, share-token RPC
     functions/run-watches/ hosted executor and Deno tests
-  schema/                 earthwatch.yaml and resolved-plan schemas
+  schema/                 earth.yaml and resolved-plan schemas
   examples/               example watches and NDVI plan
   plan.md                 resolved-plan contract
   PLAN.md                 phased roadmap

@@ -389,7 +389,7 @@ both windows without spending quota.
 
 `earth watch` is part of **earth-cli**, an open-source CLI and reference stack for ephemeral Earth observation. It runs on your own Supabase project and your own hosting; there is no central account.
 
-`earth watch` turns an `earthwatch.yaml` definition into a reproducible watch:
+`earth watch` turns an `earth.yaml` definition into a reproducible watch:
 an area, one to three observations, a rolling window, a cadence, and a TTL. The
 local command executes the watch once and writes a snapshot:
 

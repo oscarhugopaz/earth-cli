@@ -60,8 +60,8 @@ Do not assume `change` handles every custom or categorical product correctly; ch
 ## Run a local watch
 
 ```sh
-earth watch validate -f watch.yaml
-earth watch run -f watch.yaml
+earth watch validate -f earth.yaml
+earth watch run -f earth.yaml
 ```
 
 - The spec is `apiVersion: earthwatch/v1` with `spec.area.bbox`, one to three `metrics`, `window`, `every`, `ttl`, and `visibility`.
