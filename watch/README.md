@@ -2,10 +2,11 @@
 
 **Ephemeral Earth observation, defined as code.**
 
-Earthwatch is now part of [`earth-cli`](../README.md). It turns a YAML file into a
-watch over a patch of Earth: an area, one or more observations, a cadence, and a
-TTL. The hosted runtime uses **your own Supabase**, with a viewer **you host
-yourself**. No central account. No shared database. No vendor lock-in.
+`earth watch` is part of **earth-cli**, an open-source CLI and reference stack for ephemeral Earth observation. It runs on your own Supabase project and your own hosting; there is no central account.
+
+It turns a YAML file into a watch over a patch of Earth: an area, one or more
+observations, a cadence, and a TTL. The hosted runtime uses **your own Supabase**,
+with a viewer **you host yourself**. No shared database. No vendor lock-in.
 
 The product principle: **a YAML file or one CLI command.** The CLI does the
 wiring: schema, RLS, Edge Function, Cron, and viewer deployment.
