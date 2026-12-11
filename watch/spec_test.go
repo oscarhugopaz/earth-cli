@@ -26,7 +26,7 @@ func TestLoadVineyardExample(t *testing.T) {
 func TestLoadRejectsInvertedBBox(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "bad.yaml")
 	err := os.WriteFile(path, []byte(strings.TrimSpace(`
-apiVersion: earthwatch/v1
+apiVersion: earth/v1
 kind: Watch
 metadata:
   name: bad
@@ -51,7 +51,7 @@ spec:
 func TestLoadDefaultsVisibility(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "ok.yaml")
 	err := os.WriteFile(path, []byte(strings.TrimSpace(`
-apiVersion: earthwatch/v1
+apiVersion: earth/v1
 kind: Watch
 metadata:
   name: ok

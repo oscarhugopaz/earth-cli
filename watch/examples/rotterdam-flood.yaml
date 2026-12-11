@@ -1,4 +1,4 @@
-apiVersion: earthwatch/v1
+apiVersion: earth/v1
 kind: Watch
 metadata:
   name: rotterdam-flood

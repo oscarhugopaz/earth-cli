@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://oscarhugopaz.github.io/earthwatch/schema/earthwatch.schema.json",
-  "title": "Earthwatch Watch",
+  "$id": "https://raw.githubusercontent.com/oscarhugopaz/earth-cli/main/watch/schema/earth.schema.json",
+  "title": "Earth Watch",
   "description": "An ephemeral Earth observation: an area, one to three metrics, a cadence, and a TTL.",
   "type": "object",
   "required": ["apiVersion", "kind", "metadata", "spec"],
   "additionalProperties": false,
   "properties": {
     "apiVersion": {
-      "const": "earthwatch/v1"
+      "const": "earth/v1"
     },
     "kind": {
       "const": "Watch"

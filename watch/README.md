@@ -33,7 +33,7 @@ apply`, and the viewer deployer are next. See [PLAN.md](PLAN.md).
 
 - Landing and demo: <https://oscarhugopaz.github.io/earthwatch/>
 - Source: <https://github.com/oscarhugopaz/earth-cli/tree/main/watch>
-- Spec: [`schema/earthwatch.schema.json`](schema/earthwatch.schema.json)
+- Spec: [`schema/earth.schema.json`](schema/earth.schema.json)
 
 ## Why
 
@@ -94,7 +94,7 @@ create the cron schedule. There is no central database to opt into.
 ## A watch
 
 ```yaml
-apiVersion: earthwatch/v1
+apiVersion: earth/v1
 kind: Watch
 metadata:
   name: vineyard

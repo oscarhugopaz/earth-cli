@@ -74,8 +74,8 @@ func Load(path string) (*Watch, error) {
 
 // Validate enforces the v0 contract.
 func (w *Watch) Validate() error {
-	if w.APIVersion != "earthwatch/v1" {
-		return fmt.Errorf("apiVersion must be earthwatch/v1, got %q", w.APIVersion)
+	if w.APIVersion != "earth/v1" {
+		return fmt.Errorf("apiVersion must be earth/v1, got %q", w.APIVersion)
 	}
 	if w.Kind != "Watch" {
 		return fmt.Errorf("kind must be Watch, got %q", w.Kind)

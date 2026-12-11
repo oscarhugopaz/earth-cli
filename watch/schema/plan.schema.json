@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://oscarhugopaz.github.io/earthwatch/schema/plan.schema.json",
+  "$id": "https://raw.githubusercontent.com/oscarhugopaz/earth-cli/main/watch/schema/plan.schema.json",
   "title": "Earthwatch resolved plan",
   "description": "A portable plan produced by earth-cli and executed by the Supabase Edge Function.",
   "type": "object",

@@ -34,6 +34,14 @@ func TestEmbeddedBlueprint(t *testing.T) {
 		}
 	}
 
+	watchSchema, err := SchemaFS.ReadFile("schema/earth.schema.json")
+	if err != nil {
+		t.Fatalf("watch schema: %v", err)
+	}
+	if !strings.Contains(string(watchSchema), `"const": "earth/v1"`) {
+		t.Fatal("watch schema is missing the earth/v1 apiVersion")
+	}
+
 	plan, err := SchemaFS.ReadFile("schema/plan.schema.json")
 	if err != nil {
 		t.Fatalf("plan schema: %v", err)
