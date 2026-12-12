@@ -2,7 +2,8 @@
 
 Developer-friendly CLI for programmable Earth observation using
 [Supabase](https://supabase.com) as backend and [Plak](https://plak.io) for
-publishing.
+publishing. Its `earth watch` mode runs scheduled observations on your own
+Supabase project and publishes the viewer with Plak.
 
 `earth` turns Earth observation data into a normal developer primitive. Instead
 of learning STAC, Sentinel product naming, satellite bands, GeoTIFF, OData, or
