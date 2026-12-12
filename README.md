@@ -410,6 +410,9 @@ watch vineyard
 The snapshot is the same JSON shape used by the Earthwatch demo viewer.
 `--out` changes the directory and `--json` prints the snapshot to stdout.
 
+Use `earth watch plan -f earth.yaml` to inspect the portable runtime plans and
+their processing-unit estimate before writing anything to Supabase.
+
 The hosted runtime is optional and intentionally **bring your own**:
 
 - your Supabase project holds the watches, series, RLS, Cron, and Edge Function;
@@ -418,9 +421,22 @@ The hosted runtime is optional and intentionally **bring your own**:
 - there is no central Earthwatch database or account.
 
 The schema, resolved-plan contract, `run-watches` Edge Function, and examples
-live in [`watch/`](watch/). `earth watch init --supabase <project-ref>` prepares
-your project; `earth watch apply` and `earth watch viewer deploy` are next.
-See [`watch/README.md`](watch/README.md) for the full design.
+live in [`watch/`](watch/). Point the CLI at your project once, sign in with a
+magic link, and apply the watch:
+
+```console
+$ earth watch init --supabase <project-ref>
+$ earth watch login --email you@example.com
+$ earth watch apply -f watch/examples/vineyard.yaml
+$ earth watch list
+$ earth watch get vineyard
+$ earth watch run vineyard
+```
+
+`apply` writes the workspace, watch, metrics, and resolved plans with your own
+JWT. The Edge Function executes them on the cron schedule, and `run <slug>`
+executes one watch synchronously. `earth watch viewer deploy` is next. See
+[`watch/README.md`](watch/README.md) for the full design.
 
 ### Machine-readable output
 
@@ -709,8 +725,9 @@ Still planned, and not claimed anywhere in the CLI:
 - additional EO providers (NASA, Landsat, Microsoft Planetary Computer);
 - open-ocean sea-surface temperature (needs a confirmed marine product/band);
 - remote/local raster processing for products the Statistical API cannot serve;
-- hosted Earthwatch commands (`earth watch apply`, `viewer deploy`) on the
-  user's own Supabase — `earth watch init` and local `earth watch run` are implemented;
+- hosted Earthwatch commands on the user's own Supabase — `earth watch init`,
+  `plan`, `login`, `apply`, `list`, `get`, `delete`, `run <slug>`, and local
+  `earth watch run` are implemented; `viewer deploy` is next;
 - declarative Earth observation as code (`earth.yaml`, `earth plan`,
   `earth apply`);
 - MCP integration so agents can use Earth observation as a tool.

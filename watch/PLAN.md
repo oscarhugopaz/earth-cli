@@ -81,18 +81,21 @@ the complete backend without opening the dashboard. The schema migration was
 validated manually and the idempotent init/deploy/secrets/cron path was validated
 live; a fresh-project init run is the final verification.
 
-## Phase 4 — `earth watch apply`
+## Phase 4 — `earth watch apply` · done (live)
 
-- [ ] Resolve an observation into a portable plan (collection, evalscript,
+- [x] Resolve an observation into a portable plan (collection, evalscript,
       output id, unit, formula, resolution, interval, percentiles).
-- [ ] Create or update workspace, watch, and metrics with the user's JWT.
-- [ ] Compute `expires_at` from the TTL and schedule the first run.
+- [x] `earth watch plan` to inspect the plans and PU estimate without writes.
+- [x] Create or update workspace, watch, and metrics with the user's JWT.
+- [x] Compute `expires_at` from the TTL and schedule the first run.
 - [x] Local `earth watch run` and `earth watch validate`.
-- [ ] Hosted `earth watch get/list/delete/run`.
-- [ ] JSON output everywhere.
+- [x] Hosted `earth watch get/list/delete/run`.
+- [x] Magic-link login with a local 0600 session and refresh.
+- [x] JSON output everywhere.
 
-**Done when:** `earth watch up -f earth.yaml` creates a watch that the
-Edge Function can execute.
+**Done when:** `earth watch apply -f earth.yaml` creates a watch that the
+Edge Function can execute. Validated live: apply, cron execution, manual run,
+list, get, delete, and idempotent re-apply.
 
 ## Phase 5 — Viewer + deploy
 

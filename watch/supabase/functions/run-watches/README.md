@@ -33,6 +33,20 @@ service role JWT in a cron job. The function requires either:
 - `Authorization: Bearer <SUPABASE_SERVICE_ROLE_KEY>` when the custom secret is
   not configured.
 
+A workspace owner can also trigger one watch with their Supabase JWT. The
+function verifies the session and workspace ownership before executing:
+
+```console
+$ curl -X POST "https://<project>.supabase.co/functions/v1/run-watches" \
+    -H "Authorization: Bearer $USER_ACCESS_TOKEN" \
+    -H "apikey: $SUPABASE_ANON_KEY" \
+    -H "content-type: application/json" \
+    -d '{"mode":"run-watch","slug":"vineyard"}'
+```
+
+`earth watch run <slug>` uses this path. It never exposes the runner secret or
+service role key.
+
 Set `EARTHWATCH_RUNNER_SECRET` in production. If you prefer JWT verification,
 flip `verify_jwt` to `true` and send the service role token from the cron.
 

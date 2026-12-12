@@ -61,14 +61,16 @@ Do not assume `change` handles every custom or categorical product correctly; ch
 
 ```sh
 earth watch validate -f earth.yaml
+earth watch plan -f earth.yaml
 earth watch run -f earth.yaml
 ```
 
 - The spec is `apiVersion: earth/v1` with `spec.area.bbox`, one to three `metrics`, `window`, `every`, `ttl`, and `visibility`.
+- `earth watch plan` resolves the runtime plan (evalscript, collection, resolution, interval, PU estimate) without writing to Supabase.
 - `earth watch run` executes once and writes `data/<name>.json`. It does not schedule or persist anything.
-- Hosted setup is available with `earth watch init --supabase <project-ref>`. It applies the schema, deploys the Edge Function, sets Copernicus and runner secrets, and creates the cron jobs on the user's own Supabase project.
-- `init` requires the Supabase CLI to be logged in. Use a dedicated project, confirm before changing hosted state, and never print the runner secret or service role key.
-- `earth watch apply`, hosted scheduling commands, and alerting are not implemented yet; do not invent them.
+- Hosted setup uses the user's own Supabase: `earth watch init`, then `earth watch login --email` for a magic link. `init` needs the Supabase CLI logged in; use a dedicated project.
+- `earth watch apply -f earth.yaml` upserts the workspace, watch, metrics, and plans with the user's JWT. `list`, `get <slug>`, `run <slug>`, and `delete <slug> --yes` operate on that project; `run` verifies ownership.
+- Never print the runner secret or service role key. Viewer deploy and alerting are not implemented yet; do not invent them.
 
 ## Download an asset
 
@@ -87,7 +89,7 @@ Inspect the item's named assets first. Downloads support HTTP(S), not S3 or prov
 - Check product units, scaling, masks, and categorical treatment before interpreting values. A median class code is not necessarily a dominant land-cover class.
 - Do not describe averaged interval percentiles as percentiles of the pooled samples.
 - `water-temperature` concerns lakes, not open-ocean SST. `aerosol` is an absorbing aerosol index, not Sentinel-3 aerosol optical depth.
-- Hosted `earth watch` scheduling is not implemented yet; only local one-shot `earth watch run` exists. Do not invent init/apply/scheduling commands.
+- Hosted scheduling is implemented through Supabase Cron. Do not invent commands outside `init`, `login`, `logout`, `plan`, `apply`, `list`, `get`, `run`, `delete`, and `validate`. The viewer deployer is still pending.
 
 ## Troubleshoot
 

@@ -164,9 +164,12 @@ landing and demo viewer remain in `oscarhugopaz/earthwatch`.
 - [x] **P1** `run-watches` Edge Function (CDSE request/response validated live).
 - [x] **P1** `earth watch init`: apply schema, Edge Function, secrets, and cron
       to the user's own Supabase project (validated live on an existing project).
-- [ ] **P1** `earth watch apply`: resolve an observation into a plan and create
-      the watch.
-- [ ] **P1** Hosted `earth watch get/list/delete/run`.
+- [x] **P1** `earth watch plan`: resolve observations into portable runtime
+      plans and print the PU estimate.
+- [x] **P1** `earth watch login`: magic-link session stored locally with 0600.
+- [x] **P1** `earth watch apply`: write the workspace, watch, metrics, and plans
+      with the user's JWT (validated live, idempotent re-apply).
+- [x] **P1** Hosted `earth watch get/list/delete/run` (validated live).
 - [ ] **P2** Viewer template and `earth watch viewer deploy`.
 - [ ] **P2** Events/webhooks (`--webhook`), with delivery retries and signing.
 - [ ] **P2** Scheduler conditions (`--change 15%`) and alerting.

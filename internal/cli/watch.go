@@ -31,6 +31,13 @@ milestone. They will never require a central Earthwatch account.`,
 
 	cmd.AddCommand(
 		newWatchInitCommand(env),
+		newWatchLoginCommand(env),
+		newWatchLogoutCommand(env),
+		newWatchPlanCommand(env),
+		newWatchApplyCommand(env),
+		newWatchListCommand(env),
+		newWatchGetCommand(env),
+		newWatchDeleteCommand(env),
 		newWatchRunCommand(env),
 		newWatchValidateCommand(env),
 	)
@@ -44,110 +51,123 @@ func newWatchRunCommand(env Environment) *cobra.Command {
 	)
 
 	cmd := &cobra.Command{
-		Use:   "run -f earth.yaml",
-		Short: "Run a watch locally and write a JSON snapshot",
-		Args:  cobra.NoArgs,
+		Use:   "run [-f earth.yaml | <slug>]",
+		Short: "Run a watch locally or run a hosted watch now",
+		Long: `Without a slug, execute an earth.yaml locally and write data/<name>.json.
+With a slug, execute that hosted watch synchronously in your Supabase Edge
+Function and print the result.`,
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if strings.TrimSpace(file) == "" {
-				return apperr.Usage("watch run requires --file/-f <earth.yaml>")
-			}
-
-			spec, err := watch.Load(file)
-			if err != nil {
-				return apperr.Usage("%s", err)
-			}
-			if err := validateWatchObservations(spec); err != nil {
-				return err
-			}
-
-			session, err := newSession(cmd, env)
-			if err != nil {
-				return err
-			}
-
-			start, end, label, err := parseTimeWindow("", "", spec.Spec.Window, nowUTC())
-			if err != nil {
-				return apperr.Usage("%s", err)
-			}
-
-			bbox := geometry.BBox{
-				MinLon: spec.Spec.Area.BBox[0],
-				MinLat: spec.Spec.Area.BBox[1],
-				MaxLon: spec.Spec.Area.BBox[2],
-				MaxLat: spec.Spec.Area.BBox[3],
-			}
-			if err := bbox.Validate(); err != nil {
-				return apperr.Usage("%s", err)
-			}
-
-			ttl, err := watch.ParseDuration(spec.Spec.TTL)
-			if err != nil {
-				return apperr.Usage("%s", err)
-			}
-
-			now := nowUTC()
-			snapshot := &watch.Snapshot{
-				Watch: watch.WatchSnapshot{
-					Name:       spec.Metadata.Name,
-					Title:      titleOr(spec.Metadata.Title, spec.Metadata.Name),
-					Status:     "active",
-					Area:       titleOr(spec.Metadata.Title, spec.Metadata.Name),
-					BBox:       spec.Spec.Area.BBox,
-					Window:     spec.Spec.Window,
-					Every:      spec.Spec.Every,
-					TTL:        spec.Spec.TTL,
-					Visibility: spec.Spec.Visibility,
-					CreatedAt:  now,
-					ExpiresAt:  now.Add(ttl),
-				},
-				Metrics: make([]watch.MetricSnapshot, 0, len(spec.Spec.Metrics)),
-				Source:  "live Copernicus CDSE run via earth-cli",
-			}
-
-			for _, metric := range spec.Spec.Metrics {
-				result, err := session.engine.Observe(cmd.Context(), metric.Observation, session.provider, observation.Request{
-					BBox:        &bbox,
-					Start:       start,
-					End:         end,
-					PeriodLabel: label,
-					Limit:       100,
-					Resolution:  metric.Resolution,
-					Interval:    metric.Interval,
-					Index:       metric.Index,
-				})
-				if err != nil {
-					return err
+			if len(args) == 1 {
+				if strings.TrimSpace(file) != "" {
+					return apperr.Usage("watch run accepts either --file/-f or a hosted slug, not both")
 				}
-				snapshot.Metrics = append(snapshot.Metrics, metricSnapshot(result))
+				return runHostedWatch(cmd, env, args[0])
 			}
-
-			if strings.TrimSpace(out) == "" {
-				out = "data"
-			}
-			if err := os.MkdirAll(out, 0o755); err != nil {
-				return apperr.Wrap(err, "create output directory")
-			}
-			path := filepath.Join(out, spec.Metadata.Name+".json")
-			data, err := json.MarshalIndent(snapshot, "", "  ")
-			if err != nil {
-				return apperr.Wrap(err, "encode snapshot")
-			}
-			data = append(data, '\n')
-			if err := os.WriteFile(path, data, 0o644); err != nil {
-				return apperr.Wrap(err, "write snapshot")
-			}
-
-			if session.json {
-				return session.printer.JSONValue(snapshot)
-			}
-			watch.PrintSummary(env.Stdout, snapshot, path)
-			return nil
+			return runLocalWatch(cmd, env, file, out)
 		},
 	}
 
-	cmd.Flags().StringVarP(&file, "file", "f", "", "watch YAML file")
-	cmd.Flags().StringVar(&out, "out", "data", "output directory for the JSON snapshot")
+	cmd.Flags().StringVarP(&file, "file", "f", "", "watch YAML file (local run)")
+	cmd.Flags().StringVar(&out, "out", "data", "output directory for the local JSON snapshot")
 	return cmd
+}
+
+func runLocalWatch(cmd *cobra.Command, env Environment, file, out string) error {
+	if strings.TrimSpace(file) == "" {
+		return apperr.Usage("watch run requires --file/-f <earth.yaml> or a hosted watch slug")
+	}
+
+	spec, err := watch.Load(file)
+	if err != nil {
+		return apperr.Usage("%s", err)
+	}
+	if err := validateWatchObservations(spec); err != nil {
+		return err
+	}
+
+	session, err := newSession(cmd, env)
+	if err != nil {
+		return err
+	}
+
+	start, end, label, err := parseTimeWindow("", "", spec.Spec.Window, nowUTC())
+	if err != nil {
+		return apperr.Usage("%s", err)
+	}
+
+	bbox := geometry.BBox{
+		MinLon: spec.Spec.Area.BBox[0],
+		MinLat: spec.Spec.Area.BBox[1],
+		MaxLon: spec.Spec.Area.BBox[2],
+		MaxLat: spec.Spec.Area.BBox[3],
+	}
+	if err := bbox.Validate(); err != nil {
+		return apperr.Usage("%s", err)
+	}
+
+	ttl, err := watch.ParseDuration(spec.Spec.TTL)
+	if err != nil {
+		return apperr.Usage("%s", err)
+	}
+
+	now := nowUTC()
+	snapshot := &watch.Snapshot{
+		Watch: watch.WatchSnapshot{
+			Name:       spec.Metadata.Name,
+			Title:      titleOr(spec.Metadata.Title, spec.Metadata.Name),
+			Status:     "active",
+			Area:       titleOr(spec.Metadata.Title, spec.Metadata.Name),
+			BBox:       spec.Spec.Area.BBox,
+			Window:     spec.Spec.Window,
+			Every:      spec.Spec.Every,
+			TTL:        spec.Spec.TTL,
+			Visibility: spec.Spec.Visibility,
+			CreatedAt:  now,
+			ExpiresAt:  now.Add(ttl),
+		},
+		Metrics: make([]watch.MetricSnapshot, 0, len(spec.Spec.Metrics)),
+		Source:  "live Copernicus CDSE run via earth-cli",
+	}
+
+	for _, metric := range spec.Spec.Metrics {
+		result, err := session.engine.Observe(cmd.Context(), metric.Observation, session.provider, observation.Request{
+			BBox:        &bbox,
+			Start:       start,
+			End:         end,
+			PeriodLabel: label,
+			Limit:       100,
+			Resolution:  metric.Resolution,
+			Interval:    metric.Interval,
+			Index:       metric.Index,
+		})
+		if err != nil {
+			return err
+		}
+		snapshot.Metrics = append(snapshot.Metrics, metricSnapshot(result))
+	}
+
+	if strings.TrimSpace(out) == "" {
+		out = "data"
+	}
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		return apperr.Wrap(err, "create output directory")
+	}
+	path := filepath.Join(out, spec.Metadata.Name+".json")
+	data, err := json.MarshalIndent(snapshot, "", "  ")
+	if err != nil {
+		return apperr.Wrap(err, "encode snapshot")
+	}
+	data = append(data, '\n')
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		return apperr.Wrap(err, "write snapshot")
+	}
+
+	if session.json {
+		return session.printer.JSONValue(snapshot)
+	}
+	watch.PrintSummary(env.Stdout, snapshot, path)
+	return nil
 }
 
 func newWatchValidateCommand(env Environment) *cobra.Command {

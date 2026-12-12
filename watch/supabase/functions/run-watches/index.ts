@@ -9,6 +9,10 @@
 //   CDSE_CLIENT_SECRET
 //   EARTHWATCH_RUNNER_SECRET (recommended; sent as x-earthwatch-secret)
 //
+// The cron runner authenticates with x-earthwatch-secret. An authenticated
+// workspace owner can also request one watch with their Supabase JWT:
+//   { "mode": "run-watch", "slug": "vineyard" }
+//
 // The function is server-to-server. It never serves the viewer and never
 // exposes the service role key.
 
@@ -382,18 +386,79 @@ Deno.serve(async (req) => {
   }
 
   try {
-    if (!authorized(req)) {
-      return json({ error: "unauthorized" }, 401);
-    }
-
     const url = new URL(req.url);
-    let body: { mode?: string; batch_size?: number } = {};
+    let body: { mode?: string; batch_size?: number; slug?: string } = {};
     if ((req.headers.get("content-type") ?? "").includes("application/json")) {
       try {
         body = await req.json();
       } catch {
         // An empty or malformed body is fine; defaults apply.
       }
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!supabaseUrl || !serviceKey) {
+      return json({ error: "SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not configured" }, 500);
+    }
+
+    const supabase: SupabaseClient = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false },
+    });
+
+    if (!authorized(req)) {
+      const authorization = req.headers.get("authorization") ?? "";
+      if (!anonKey || !authorization.toLowerCase().startsWith("bearer ")) {
+        return json({ error: "unauthorized" }, 401);
+      }
+
+      const mode = body.mode ?? url.searchParams.get("mode") ?? "run-watch";
+      if (mode !== "run-watch") {
+        return json({ error: "unauthorized" }, 401);
+      }
+      const slug = (body.slug ?? url.searchParams.get("slug") ?? "").trim();
+      if (!slug) {
+        return json({ error: "slug is required" }, 400);
+      }
+
+      const userClient: SupabaseClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: authorization } },
+        auth: { persistSession: false },
+      });
+      const { data: userData, error: userError } = await userClient.auth.getUser();
+      const userId = userData?.user?.id;
+      if (userError || !userId) {
+        return json({ error: "invalid session" }, 401);
+      }
+
+      const { data: owned, error: watchError } = await userClient
+        .from("watches")
+        .select("*")
+        .eq("slug", slug)
+        .maybeSingle();
+      if (watchError) {
+        throw new Error(`watch: ${watchError.message}`);
+      }
+      if (!owned) {
+        return json({ error: `watch ${slug} not found` }, 404);
+      }
+
+      const { data: workspace, error: workspaceError } = await userClient
+        .from("workspaces")
+        .select("id")
+        .eq("id", owned.workspace_id)
+        .eq("owner_id", userId)
+        .maybeSingle();
+      if (workspaceError) {
+        throw new Error(`workspace: ${workspaceError.message}`);
+      }
+      if (!workspace) {
+        return json({ error: "only the workspace owner can run this watch" }, 403);
+      }
+
+      const result = await runWatch(supabase, owned as WatchRow);
+      return json({ mode: "run-watch", results: [result] });
     }
 
     const mode = body.mode ?? url.searchParams.get("mode") ?? "run";
@@ -406,16 +471,6 @@ Deno.serve(async (req) => {
       Math.max(Number.isFinite(rawBatch) ? Math.trunc(rawBatch) : DEFAULT_BATCH, 1),
       MAX_BATCH,
     );
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !serviceKey) {
-      return json({ error: "SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not configured" }, 500);
-    }
-
-    const supabase: SupabaseClient = createClient(supabaseUrl, serviceKey, {
-      auth: { persistSession: false },
-    });
 
     if (mode === "maintenance") {
       const { data: expired, error: expireError } = await supabase

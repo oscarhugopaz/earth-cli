@@ -28,8 +28,9 @@ $ earth watch run -f watch/examples/vineyard.yaml
 That executes the watch once through the Earth engine and writes a JSON
 snapshot. The Supabase schema, RLS, quotas, TTL, share-token RPC, resolved-plan
 contract, and the `run-watches` Edge Function are in this folder. The CDSE
-request/response path and the hosted `earth watch init` flow were validated live.
-`earth watch apply` and the viewer deployer are next. See [PLAN.md](PLAN.md).
+request/response path, the hosted `earth watch init` flow, the local plan
+resolver, and the hosted apply/login/get/list/run/delete flow were validated
+live. The viewer deployer is next. See [PLAN.md](PLAN.md).
 
 - Landing and demo: <https://oscarhugopaz.github.io/earthwatch/>
 - Source: <https://github.com/oscarhugopaz/earth-cli/tree/main/watch>
@@ -136,19 +137,48 @@ uses.
 
 ```console
 $ go build -o bin/earth ./cmd/earth
+$ ./bin/earth watch plan -f watch/examples/vineyard.yaml
 $ ./bin/earth watch run -f watch/examples/vineyard.yaml
 ```
 
-The command executes the observation once per metric, writes a snapshot to
-`data/<name>.json`, and prints a summary. `--out` changes the directory and
-`--json` prints the snapshot to stdout. The same snapshot shape is used by the
-demo viewer.
+`watch plan` resolves the portable plans, evalscripts, collections, and PU
+estimate without writing to Supabase. `watch run` executes the observation once
+per metric, writes a snapshot to `data/<name>.json`, and prints a summary.
+`--out` changes the directory and `--json` prints the snapshot to stdout. The
+same snapshot shape is used by the demo viewer.
 
 Validate a spec without touching the network:
 
 ```console
 $ earth watch validate -f watch/examples/vineyard.yaml
 ```
+
+## Hosted run
+
+The hosted runtime lives in the user's own Supabase project. Prepare it once,
+authenticate with a magic link, and apply the same `earth.yaml`:
+
+```console
+$ earth watch init --supabase <project-ref>
+$ earth watch login --email you@example.com
+$ earth watch apply -f earth.yaml
+$ earth watch list
+$ earth watch get <slug>
+$ earth watch run <slug>
+$ earth watch delete <slug> --yes
+```
+
+`init` applies the schema, deploys the Edge Function, sets the Copernicus and
+runner secrets, stores the runner secret in Vault, and creates the cron jobs.
+`login` stores the Supabase session in `~/.config/earth/watch-auth.json` (0600)
+and refreshes it when needed. `apply` upserts the workspace, watch, metrics,
+and resolved plans; re-applying keeps metric ids and series history. `run`
+executes one watch synchronously through the Edge Function, and `delete`
+removes the watch and its series after `--yes`.
+
+The cron runner authenticates with `x-earthwatch-secret`. Owner-triggered runs
+use the user's JWT; the Edge Function verifies workspace ownership before
+executing the plan.
 
 ## Viewer
 
@@ -195,14 +225,22 @@ production viewer template will live here when the deployer lands.
 
 ```console
 $ earth watch init --supabase <project-ref>   # available now
-$ earth watch apply -f earth.yaml               # next
+$ earth watch login --email you@example.com    # available now
+$ earth watch plan -f earth.yaml                # available now
+$ earth watch apply -f earth.yaml               # available now
+$ earth watch list                             # available now
+$ earth watch get <slug>                       # available now
+$ earth watch run <slug>                       # available now
+$ earth watch delete <slug> --yes              # available now
 $ earth watch viewer deploy --target vercel     # next
 ```
 
 `init` applies the schema, deploys the Edge Function, sets the Copernicus and
 runner secrets, stores the runner secret in Vault, and creates the cron jobs.
-It prints the SQL and commands with `--print`/`--dry-run` before touching
-anything. `apply` and `viewer deploy` are next.
+`plan` resolves each observation into the portable runtime plan; `apply` writes
+it with the user's JWT. Both print their work with `--print`/`--dry-run` or
+`--json` before touching anything. Hosted `list`, `get`, `run`, and `delete`
+operate on the user's project. `viewer deploy` is next.
 
 ## Target architecture
 
@@ -249,10 +287,8 @@ What this deliberately does **not** do:
 
 | Version | Scope |
 | --- | --- |
-| **v0 · now** | Watch spec, local `earth watch run`, Supabase blueprint, resolved plan, Edge Function, and hosted `earth watch init`. |
-| **v0.1** | `earth watch apply`: resolved plan, watches, share tokens, TTL, first run. |
-| **v0.2** | `earth watch get/list/delete/run` against the hosted runtime. |
-| **v0.3** | Viewer template + `earth watch viewer deploy` + workspaces. |
+| **v0.1 · now** | Watch spec, local `earth watch run`/`plan`, Supabase blueprint, Edge Function, `earth watch init`, magic-link login, `apply`, and hosted `get/list/delete/run`. |
+| **v0.2** | Viewer template + `earth watch viewer deploy` + workspaces. |
 | **v1.0** | More providers, threshold alerts, team workspaces, viewer themes. |
 
 ## Layout
