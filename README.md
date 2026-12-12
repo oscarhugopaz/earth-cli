@@ -567,7 +567,10 @@ only `SKILL.md` is replaced, never other files. Symlinks and non-regular files
 are rejected even with `--force`. Conflicts are checked across all destinations
 before writing; an I/O failure may still leave earlier destinations installed.
 `--json` returns an array of `{path, status}` (`installed`, `updated`, or
-`unchanged`). Update Earth, then rerun installation to refresh the bundled skill.
+`unchanged`). With Homebrew, installation and upgrades run
+`earth skill install --global --all --force` automatically
+(`post_install_steps` in the formula); with a manually downloaded binary,
+run it once yourself after upgrading to refresh the bundled skill.
 
 Installation does **not** alter agent configuration or grant project trust.
 For Hermes project discovery, run installation from the Git repository root
