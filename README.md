@@ -568,7 +568,7 @@ are rejected even with `--force`. Conflicts are checked across all destinations
 before writing; an I/O failure may still leave earlier destinations installed.
 `--json` returns an array of `{path, status}` (`installed`, `updated`, or
 `unchanged`). With Homebrew, installation and upgrades run
-`earth skill install --global --all --force` automatically
+`earth skill install --global --force` automatically
 (`post_install_steps` in the formula); with a manually downloaded binary,
 run it once yourself after upgrading to refresh the bundled skill.
 
