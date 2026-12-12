@@ -104,6 +104,8 @@ list, get, delete, and idempotent re-apply.
 - [x] Share tokens for unlisted watches; public reads via RLS.
 - [x] Unlisted watches read through `earthwatch_get_watch_by_share_token`.
 - [x] `earth watch viewer deploy` builds a self-contained `index.html`.
+- [x] `earth watch viewer deploy --target plak` publishes through Plak CLI
+      static sites (`plak add --static` + `plak push` to the attached remote).
 - [x] `earth watch viewer serve` previews it locally.
 - [x] `earth watch viewer open` prints the public URL or local build.
 - [x] `earth watch workspace update --viewer-url` points share links at the user's host.

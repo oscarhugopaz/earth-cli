@@ -70,7 +70,7 @@ earth watch run -f earth.yaml
 - `earth watch run` executes once and writes `data/<name>.json`. It does not schedule or persist anything.
 - Hosted setup uses the user's own Supabase: `earth watch init`, then `earth watch login --email` for a magic link. `init` needs the Supabase CLI logged in; use a dedicated project.
 - `apply -f earth.yaml` upserts the workspace, watch, metrics, and plans. `list`, `get`, `run`, `share`, `usage`, `workspace`, and `delete` operate on that project.
-- `viewer deploy` exports a static `index.html`; host it and set `workspace update --viewer-url`. `spec.webhook` posts signed runs and `spec.alert.change_percent` marks alerts. Never print the runner or webhook secrets.
+- `viewer deploy` exports a static `index.html` (`--target dir`), or pushes it through Plak CLI with `--target plak`; host it and set `workspace update --viewer-url`. `spec.webhook` posts signed runs and `spec.alert.change_percent` marks alerts. Never print the runner or webhook secrets.
 
 ## Download an asset
 

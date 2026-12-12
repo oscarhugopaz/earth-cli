@@ -447,6 +447,14 @@ $ earth watch workspace update --viewer-url https://viewer.example.com
 $ earth watch share vineyard
 ```
 
+If you use Plak CLI, `--target plak` pushes the build through `plak push` to
+the static site's attached remote:
+
+```console
+$ plak remote attach prod earth
+$ earth watch viewer deploy --target plak --url https://earth.example.com
+```
+
 `usage` shows quota and processing-unit estimates. A watch can also declare a
 signed webhook and a change threshold:
 

@@ -246,6 +246,25 @@ Supabase Storage serves HTML as `text/plain` for security, so the viewer cannot
 be hosted directly on `*.supabase.co`; the static export keeps hosting under
 the user's control.
 
+### Deploy through Plak CLI
+
+If you use [Plak CLI](https://github.com/plakio/plak-cli), Earth can publish the
+viewer through a Plak static site instead of a separate hosting account. Plak
+owns the local site, the SSH remote, and the push (backup + tar over SSH):
+
+```console
+$ plak add earth --static
+$ plak remote add prod --host example.com --user deploy --path /var/www/html
+$ plak remote attach prod earth
+$ earth watch viewer deploy --target plak --url https://earth.example.com
+```
+
+`deploy --target plak` writes the build into the Plak site's `public/` directory
+(`earth` by default, or `--plak-site <name>`), runs `plak push <site> --yes`,
+and saves `--url` as the workspace `viewer_url`. The remote web root must be
+served over HTTPS for share links to work; locally, Plak serves the same build
+at `https://<site>.localhost`. WordPress Plak sites are rejected.
+
 ## Target CLI
 
 ```console
@@ -261,7 +280,8 @@ $ earth watch share <slug> [--rotate]          # available now
 $ earth watch usage                            # available now
 $ earth watch workspace show                   # available now
 $ earth watch workspace update --viewer-url    # available now
-$ earth watch viewer deploy                    # available now
+$ earth watch viewer deploy                    # available now (dir)
+$ earth watch viewer deploy --target plak      # available now (Plak CLI push)
 $ earth watch viewer serve                     # available now
 $ earth watch viewer open                      # available now
 ```

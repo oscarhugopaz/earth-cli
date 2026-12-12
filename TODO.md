@@ -171,6 +171,7 @@ landing and demo viewer remain in `oscarhugopaz/earthwatch`.
       with the user's JWT (validated live, idempotent re-apply).
 - [x] **P1** Hosted `earth watch get/list/delete/run` (validated live).
 - [x] **P1** Viewer template, `earth watch viewer deploy/serve/open`.
+- [x] **P1** Viewer deploy through Plak CLI (`--target plak`, `plak push`).
 - [x] **P1** Workspace show/update, share links and rotation, usage/cost visibility.
 - [x] **P1** Webhooks (`spec.webhook`) with HMAC signing and delivery retries.
 - [x] **P1** Change alerts (`spec.alert.change_percent`) included in the webhook payload.
