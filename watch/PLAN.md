@@ -129,7 +129,7 @@ workspace can point at its public URL.
 **Done when:** one user can run multiple watches under one branded workspace
 without any central account.
 
-## Phase 7 — Release · in progress
+## Phase 7 — Release · done (fresh-project caveat above)
 
 - [x] End-to-end from an empty schema: drop all Earthwatch objects, apply both
       migrations, create a fresh auth user, apply, run, view, share, usage, delete.
@@ -139,7 +139,8 @@ without any central account.
       `viewerVersion`.
 - [x] Release binaries and Homebrew formula (v0.6.1 line).
 - [x] Docs: install, init, apply, viewer deploy, destroy.
-- [ ] Update the separate `earthwatch` landing/demo with the shipped commands.
+- [x] Update the separate `earthwatch` landing/demo with the shipped commands
+      (Supabase and Plak references, `--target plak` viewer deploy).
 
 **Done when:** a new user can go from `install` to a live watch by following the
 README, with no private infrastructure involved.
