@@ -1,8 +1,9 @@
 # earth-cli
 
 A developer-friendly CLI for programmable Earth observation. Its
-`earth watch` mode runs scheduled observations on your own Supabase project
-and publishes the viewer with Plak.
+`earth watch` mode runs scheduled observations on your own
+[Supabase](https://supabase.com) project and publishes the viewer with
+[Plak](https://plak.io).
 
 `earth` turns Earth observation data into a normal developer primitive. Instead
 of learning STAC, Sentinel product naming, satellite bands, GeoTIFF, OData, or
@@ -390,8 +391,9 @@ both windows without spending quota.
 ### Watch (Earthwatch)
 
 `earth watch` is part of **earth-cli**, an open-source CLI and reference stack
-for ephemeral Earth observation. It runs on your own Supabase project, and its
-viewer can be published with Plak (`earth watch viewer deploy --target
+for ephemeral Earth observation. It runs on your own
+[Supabase](https://supabase.com) project, and its viewer can be published with
+[Plak](https://plak.io) (`earth watch viewer deploy --target
 plak`) or any static host; there is no central account.
 
 `earth watch` turns an `earth.yaml` definition into a reproducible watch:

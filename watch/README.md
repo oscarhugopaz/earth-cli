@@ -248,7 +248,7 @@ the user's control.
 
 ### Deploy through Plak CLI
 
-If you use [Plak CLI](https://github.com/plakio/plak-cli), Earth can publish the
+If you use [Plak CLI](https://plak.sh), Earth can publish the
 viewer through a Plak static site instead of a separate hosting account. Plak
 owns the local site, the SSH remote, and the push (backup + tar over SSH):
 
