@@ -12,8 +12,9 @@ import (
 func newRootCommand(env Environment) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "earth",
-		Short: "A developer-friendly CLI for programmable Earth observation",
-		Long: `earth is a developer-friendly CLI for programmable Earth observation.
+		Short: "A developer-friendly CLI for programmable Earth observation using Supabase and Plak",
+		Long: `earth is a developer-friendly CLI for programmable Earth observation using
+Supabase and Plak.
 
 It discovers and searches Earth observation data through provider-oriented
 STAC catalogs, starting with the Copernicus Data Space Ecosystem, and exposes
