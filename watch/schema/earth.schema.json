@@ -4,7 +4,12 @@
   "title": "Earth Watch",
   "description": "An ephemeral Earth observation: an area, one to three metrics, a cadence, and a TTL.",
   "type": "object",
-  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
   "additionalProperties": false,
   "properties": {
     "apiVersion": {
@@ -15,7 +20,9 @@
     },
     "metadata": {
       "type": "object",
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "additionalProperties": false,
       "properties": {
         "name": {
@@ -35,12 +42,21 @@
     },
     "spec": {
       "type": "object",
-      "required": ["area", "metrics", "window", "every", "ttl", "visibility"],
+      "required": [
+        "area",
+        "metrics",
+        "window",
+        "every",
+        "ttl",
+        "visibility"
+      ],
       "additionalProperties": false,
       "properties": {
         "area": {
           "type": "object",
-          "required": ["bbox"],
+          "required": [
+            "bbox"
+          ],
           "additionalProperties": false,
           "properties": {
             "bbox": {
@@ -79,8 +95,33 @@
         },
         "visibility": {
           "type": "string",
-          "enum": ["unlisted", "private", "public"],
+          "enum": [
+            "unlisted",
+            "private",
+            "public"
+          ],
           "default": "unlisted"
+        },
+        "webhook": {
+          "type": "string",
+          "pattern": "^https://",
+          "maxLength": 2000,
+          "description": "HTTPS endpoint called after each run."
+        },
+        "alert": {
+          "type": "object",
+          "required": [
+            "change_percent"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "change_percent": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000,
+              "description": "Mark the run as an alert when the latest interval changes by at least this percentage."
+            }
+          }
         }
       }
     }
@@ -88,7 +129,9 @@
   "$defs": {
     "metric": {
       "type": "object",
-      "required": ["observation"],
+      "required": [
+        "observation"
+      ],
       "additionalProperties": false,
       "properties": {
         "observation": {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -281,11 +282,6 @@ func applyHostedWatch(ctx context.Context, client *supabase.Client, workspace wo
 		fields["watch_id"] = watchRow.ID
 		created = append(created, fields)
 	}
-	if len(created) > 0 {
-		if _, err := client.REST(ctx, http.MethodPost, "/rest/v1/watch_metrics", created, "return=minimal"); err != nil {
-			return hostedWatchResult{}, apperr.Wrap(err, "write Supabase watch metrics")
-		}
-	}
 
 	stale := make([]string, 0)
 	for key, id := range byKey {
@@ -293,11 +289,22 @@ func applyHostedWatch(ctx context.Context, client *supabase.Client, workspace wo
 			stale = append(stale, id)
 		}
 	}
+	// Remove metrics that are no longer in the spec before inserting new ones,
+	// otherwise the per-watch metric quota can reject a valid replacement.
 	if len(stale) > 0 {
 		if _, err := client.REST(ctx, http.MethodDelete,
 			"/rest/v1/watch_metrics?id=in.("+strings.Join(stale, ",")+")", nil, "return=minimal"); err != nil {
 			return hostedWatchResult{}, apperr.Wrap(err, "remove Supabase watch metrics")
 		}
+	}
+	if len(created) > 0 {
+		if _, err := client.REST(ctx, http.MethodPost, "/rest/v1/watch_metrics", created, "return=minimal"); err != nil {
+			return hostedWatchResult{}, apperr.Wrap(err, "write Supabase watch metrics")
+		}
+	}
+
+	if err := applyWatchHook(ctx, client, watchRow.ID, spec); err != nil {
+		return hostedWatchResult{}, err
 	}
 
 	return hostedWatchResult{
@@ -322,4 +329,33 @@ func derivedHandle(userID string) string {
 
 func metricKey(observation, indexName string) string {
 	return observation + "\x00" + indexName
+}
+
+func watchHookBody(spec *watch.Watch) (map[string]any, bool) {
+	if strings.TrimSpace(spec.Spec.Webhook) == "" {
+		return nil, false
+	}
+	body := map[string]any{"webhook_url": spec.Spec.Webhook}
+	if spec.Spec.Alert != nil {
+		body["alert_change_percent"] = spec.Spec.Alert.ChangePercent
+	}
+	return body, true
+}
+
+func applyWatchHook(ctx context.Context, client *supabase.Client, watchID string, spec *watch.Watch) error {
+	body, enabled := watchHookBody(spec)
+	if !enabled {
+		if _, err := client.REST(ctx, http.MethodDelete,
+			"/rest/v1/watch_hooks?watch_id=eq."+url.QueryEscape(watchID), nil, "return=minimal"); err != nil {
+			return apperr.Wrap(err, "remove Supabase watch hook")
+		}
+		return nil
+	}
+	body["watch_id"] = watchID
+	if _, err := client.REST(ctx, http.MethodPost,
+		"/rest/v1/watch_hooks?on_conflict=watch_id", body,
+		"resolution=merge-duplicates,return=minimal"); err != nil {
+		return apperr.Wrap(err, "write Supabase watch hook")
+	}
+	return nil
 }

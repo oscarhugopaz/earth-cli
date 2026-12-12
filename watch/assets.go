@@ -26,3 +26,9 @@ var SchemaFS embed.FS
 //go:embed examples/*.yaml
 //go:embed examples/*.json
 var ExamplesFS embed.FS
+
+// ViewerFS contains the static viewer template deployed by
+// `earth watch viewer deploy`.
+//
+//go:embed viewer/index.html
+var ViewerFS embed.FS

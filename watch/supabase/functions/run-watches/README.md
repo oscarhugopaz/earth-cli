@@ -68,6 +68,33 @@ $ curl -X POST "https://<project>.supabase.co/functions/v1/run-watches" \
     -d '{"mode":"maintenance"}'
 ```
 
+## Webhooks and alerts
+
+A watch can declare a webhook and a change threshold in `earth.yaml`:
+
+```yaml
+spec:
+  webhook: https://hooks.example.com/earthwatch
+  alert:
+    change_percent: 15
+```
+
+After each run the function posts a JSON payload with the status, metric
+summaries, latest and previous means, the percentage change, and an `alert`
+flag. The event is `watch.alert` when any metric crosses the threshold and
+`watch.run` otherwise.
+
+When `EARTHWATCH_WEBHOOK_SECRET` is set, requests include:
+
+```text
+X-Earthwatch-Signature: sha256=<hex HMAC-SHA256 of the raw body>
+X-Earthwatch-Event: watch.run | watch.alert
+```
+
+Verify the signature against the raw request body before trusting the payload.
+Deliveries retry three times with backoff. Non-HTTPS URLs, localhost, and
+private IP ranges are rejected by the runner.
+
 ## Response
 
 ```json

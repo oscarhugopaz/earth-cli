@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="earthwatch-viewer" content="1">
+<title>Earthwatch</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0f14;
+    --panel: #111820;
+    --panel-2: #0e141b;
+    --line: #223041;
+    --text: #e6edf3;
+    --muted: #8fa3b8;
+    --accent: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 20% -10%, rgba(52,211,153,.08), transparent 60%), var(--bg);
+    color: var(--text);
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; }
+  header.site { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: .01em; }
+  .brand-mark { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--accent); position: relative; }
+  .brand-mark::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--accent); opacity: .35; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  h1 { font-size: clamp(26px, 4vw, 40px); line-height: 1.1; margin: 0 0 8px; letter-spacing: -.02em; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  h3 { font-size: 14px; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+  .hero { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); border-radius: 999px; padding: 3px 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .pill.ok { color: var(--accent); border-color: rgba(52,211,153,.35); }
+  .pill.warn { color: var(--warn); border-color: rgba(251,191,36,.35); }
+  .pill.bad { color: var(--bad); border-color: rgba(248,113,113,.35); }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .meta b { color: var(--text); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .card { background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .value { font-size: 30px; font-weight: 650; letter-spacing: -.02em; }
+  .value small { font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  svg.spark { width: 100%; height: 86px; display: block; margin: 10px 0 4px; overflow: visible; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid rgba(34,48,65,.65); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; }
+  tbody tr:last-child td { border-bottom: 0; }
+  .table-wrap { overflow-x: auto; }
+  .error { border: 1px solid rgba(248,113,113,.35); background: rgba(248,113,113,.06); color: #fecaca; padding: 16px 18px; border-radius: 12px; }
+  .notice { border: 1px solid var(--line); background: var(--panel); padding: 16px 18px; border-radius: 12px; color: var(--muted); }
+  .notice code, .error code { color: var(--text); }
+  .watch-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .watch-link { display: block; color: inherit; }
+  .watch-link:hover { text-decoration: none; border-color: rgba(52,211,153,.45); }
+  .watch-link:hover h2 { color: var(--accent); }
+  footer { margin-top: 40px; color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  body.embed .wrap { padding: 12px; max-width: none; }
+  body.embed header.site, body.embed footer, body.embed .hero .pill, body.embed .meta { display: none; }
+  body.embed h1 { font-size: 22px; }
+  body.embed .card { padding: 12px; }
+  @media (max-width: 640px) {
+    .wrap { padding: 20px 14px 48px; }
+    .value { font-size: 24px; }
+    th, td { padding: 6px 5px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script id="earthwatch-config" type="application/json">{}</script>
+<script>
+(() => {
+  "use strict";
+
+  const CONFIG = (() => {
+    const node = document.getElementById("earthwatch-config");
+    try { return JSON.parse(node.textContent || "{}") || {}; } catch { return {}; }
+  })();
+
+  const app = document.getElementById("app");
+  const state = { route: null, timer: 0 };
+
+  const el = (tag, props, ...children) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props || {})) {
+      if (value === undefined || value === null) continue;
+      if (key === "class") node.className = value;
+      else if (key === "text") node.textContent = value;
+      else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2).toLowerCase(), value);
+      else node.setAttribute(key, value);
+    }
+    for (const child of children.flat()) {
+      if (child === undefined || child === null || child === false) continue;
+      node.append(child.nodeType ? child : document.createTextNode(String(child)));
+    }
+    return node;
+  };
+
+  const clear = (node) => { while (node.firstChild) node.removeChild(node.firstChild); };
+  const fmtDate = (value) => {
+    if (!value) return "—";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "—";
+    return date.toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  };
+  const fmtNumber = (value, digits = 3) => {
+    if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
+    return Number(value).toFixed(digits);
+  };
+  const statusClass = (status) => status === "active" ? "ok" : status === "expired" ? "warn" : "bad";
+  const accent = (() => {
+    const value = CONFIG.accent || (CONFIG.theme && CONFIG.theme.accent) || "";
+    return /^#[0-9a-fA-F]{6}$/.test(value) ? value : "#34d399";
+  })();
+  document.documentElement.style.setProperty("--accent", accent);
+
+  function parseRoute() {
+    const raw = location.hash.replace(/^#\/?/, "");
+    const [pathPart, queryPart] = raw.split("?");
+    const parts = pathPart.split("/").filter(Boolean);
+    const hashParams = new URLSearchParams(queryPart || "");
+    const searchParams = new URLSearchParams(location.search);
+    const token = hashParams.get("token") || searchParams.get("token") || "";
+    let view = "portfolio";
+    let slug = "";
+    let handle = CONFIG.workspace || "";
+    if (parts[0] === "w" && parts[1]) { view = "watch"; slug = decodeURIComponent(parts[1]); }
+    else if (parts[0] === "embed" && parts[1]) { view = "embed"; slug = decodeURIComponent(parts[1]); }
+    else if (parts[0] === "u" && parts[1]) { view = "portfolio"; handle = decodeURIComponent(parts[1]); }
+    else if (CONFIG.watch) { view = "watch"; slug = CONFIG.watch; }
+    return { view, slug, handle, token };
+  }
+
+  async function api(path, options = {}) {
+    const base = String(CONFIG.supabaseUrl || "").replace(/\/+$/, "");
+    if (!base || !CONFIG.supabaseKey) throw new Error("viewer is not configured");
+    const url = base + "/rest/v1/" + path;
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        apikey: CONFIG.supabaseKey,
+        Authorization: "Bearer " + CONFIG.supabaseKey,
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      },
+    });
+    const text = await response.text();
+    let data = null;
+    if (text) {
+      try { data = JSON.parse(text); } catch { data = text; }
+    }
+    if (!response.ok) {
+      const message = data && data.message ? data.message : (typeof data === "string" ? data : response.statusText);
+      throw new Error(message || ("HTTP " + response.status));
+    }
+    return data;
+  }
+
+  const rest = (path, params) => api(path + (params ? "?" + params.toString() : ""));
+  const rpc = (name, body) => api("rpc/" + name, { method: "POST", body: JSON.stringify(body) });
+
+  function normalizeWatch(payload) {
+    const watch = payload && payload.watch ? payload.watch : payload;
+    const metrics = payload && payload.metrics ? payload.metrics : [];
+    const series = payload && payload.series ? payload.series : [];
+    return {
+      watch: {
+        ...watch,
+        window: watch.window || watch.window_label || "",
+        every: watch.every || watch.cadence || "",
+        workspace: watch.workspaces || null,
+      },
+      metrics: metrics.map((metric) => ({
+        ...metric,
+        index: metric.index || metric.index_name || "",
+        interval: metric.interval || metric.aggregation_interval || "",
+      })),
+      series: series.map((point) => ({
+        ...point,
+        from: point.from || point.from_ts,
+        to: point.to || point.to_ts,
+      })),
+    };
+  }
+
+  async function loadPublicWatch(slug) {
+    const params = new URLSearchParams({
+      slug: "eq." + slug,
+      visibility: "eq.public",
+      select: "*,workspaces(handle,display_name,theme)",
+    });
+    const watches = await rest("watches", params);
+    if (!watches || watches.length === 0) return null;
+    const watch = watches[0];
+    const metrics = await rest("watch_metrics", new URLSearchParams({
+      watch_id: "eq." + watch.id,
+      select: "id,observation,index_name,resolution_m,aggregation_interval",
+      order: "observation.asc",
+    }));
+    const series = await rest("watch_series", new URLSearchParams({
+      watch_id: "eq." + watch.id,
+      select: "metric_id,from_ts,to_ts,mean_value,min_value,max_value,stdev,p10,p50,p90,sample_count",
+      order: "from_ts.asc",
+      limit: "500",
+    }));
+    return normalizeWatch({ watch, metrics, series });
+  }
+
+  async function loadSharedWatch(token) {
+    const payload = await rpc("earthwatch_get_watch_by_share_token", { p_token: token });
+    if (!payload) return null;
+    return normalizeWatch(payload);
+  }
+
+  function sparkline(points) {
+    const values = points.map((point) => Number(point.mean)).filter((value) => Number.isFinite(value));
+    if (values.length < 2) return el("div", { class: "sub", text: "Not enough intervals for a chart." });
+    const width = 320, height = 82, pad = 6;
+    const min = Math.min(...values), max = Math.max(...values);
+    const span = max - min || 1;
+    const step = (width - pad * 2) / Math.max(1, values.length - 1);
+    const coords = values.map((value, index) => {
+      const x = pad + index * step;
+      const y = height - pad - ((value - min) / span) * (height - pad * 2);
+      return [x, y];
+    });
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "spark");
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "series chart");
+    const area = document.createElementNS(ns, "polygon");
+    area.setAttribute("points", `${pad},${height - pad} ` + coords.map(([x, y]) => `${x},${y}`).join(" ") + ` ${width - pad},${height - pad}`);
+    area.setAttribute("fill", accent);
+    area.setAttribute("opacity", "0.08");
+    svg.append(area);
+    const line = document.createElementNS(ns, "polyline");
+    line.setAttribute("points", coords.map(([x, y]) => `${x},${y}`).join(" "));
+    line.setAttribute("fill", "none");
+    line.setAttribute("stroke", accent);
+    line.setAttribute("stroke-width", "2");
+    line.setAttribute("stroke-linejoin", "round");
+    line.setAttribute("stroke-linecap", "round");
+    svg.append(line);
+    const last = coords[coords.length - 1];
+    const dot = document.createElementNS(ns, "circle");
+    dot.setAttribute("cx", last[0]);
+    dot.setAttribute("cy", last[1]);
+    dot.setAttribute("r", "3.5");
+    dot.setAttribute("fill", accent);
+    svg.append(dot);
+    return svg;
+  }
+
+  function metricCard(metric, points) {
+    const latest = points.length > 0 ? points[points.length - 1] : null;
+    const name = metric.observation || metric.index || "metric";
+    const meta = [metric.index, metric.interval, metric.resolution_m ? `${metric.resolution_m} m` : ""].filter(Boolean).join(" · ");
+    const rows = points.slice(-9).reverse().map((point) => el("tr", {},
+      el("td", { text: `${fmtDate(point.from).slice(0, 10)} → ${fmtDate(point.to).slice(0, 10)}` }),
+      el("td", { text: fmtNumber(point.mean) }),
+      el("td", { text: fmtNumber(point.p50) }),
+      el("td", { text: point.samples === null || point.samples === undefined ? "—" : Number(point.samples).toLocaleString() }),
+    ));
+    return el("section", { class: "card" },
+      el("div", { class: "card-head" },
+        el("div", {},
+          el("h2", { text: name }),
+          el("div", { class: "sub", text: meta || "observation" }),
+        ),
+        el("div", { class: "pill" + (latest ? " ok" : ""), text: latest ? "latest" : "no data" }),
+      ),
+      el("div", { class: "value" },
+        latest ? fmtNumber(latest.mean) : "—",
+        el("small", { text: latest ? `mean · p50 ${fmtNumber(latest.p50)}` : "waiting for the first run" }),
+      ),
+      sparkline(points),
+      points.length > 0 ? el("div", { class: "table-wrap" },
+        el("table", {},
+          el("thead", {}, el("tr", {},
+            el("th", { text: "Interval" }), el("th", { text: "Mean" }), el("th", { text: "p50" }), el("th", { text: "Samples" }),
+          )),
+          el("tbody", {}, rows),
+        ),
+      ) : null,
+    );
+  }
+
+  function header() {
+    const workspaceName = CONFIG.workspaceName || CONFIG.workspace || "earthwatch";
+    return el("header", { class: "site" },
+      el("a", { class: "brand", href: "#/" },
+        el("span", { class: "brand-mark" }),
+        el("span", { text: workspaceName }),
+      ),
+      el("div", { class: "small muted" },
+        el("a", { href: "https://github.com/oscarhugopaz/earth-cli", target: "_blank", rel: "noreferrer", text: "earth-cli" }),
+      ),
+    );
+  }
+
+  function footer(watch) {
+    return el("footer", {},
+      el("span", { text: watch ? `last run ${fmtDate(watch.last_run_at)}` : "earthwatch" }),
+      el("span", { text: "your Supabase · your data" }),
+    );
+  }
+
+  function renderWatch(payload, options = {}) {
+    const { watch, metrics, series } = payload;
+    clear(app);
+    if (!options.embed) app.append(header());
+    const workspace = watch.workspace || {};
+    const byMetric = new Map();
+    for (const point of series) {
+      if (!byMetric.has(point.metric_id)) byMetric.set(point.metric_id, []);
+      byMetric.get(point.metric_id).push(point);
+    }
+    const title = watch.title || watch.slug;
+    const hero = el("div", { class: "hero" },
+      el("div", {},
+        el("h1", { text: title }),
+        watch.description ? el("p", { class: "muted", text: watch.description }) : null,
+        el("div", { class: "meta" },
+          el("span", {}, "area ", el("b", { class: "mono", text: Array.isArray(watch.bbox) ? watch.bbox.join(", ") : "—" })),
+          el("span", {}, "window ", el("b", { text: watch.window || "—" })),
+          el("span", {}, "every ", el("b", { text: watch.every || "—" })),
+          el("span", {}, "expires ", el("b", { text: fmtDate(watch.expires_at) })),
+          workspace.handle ? el("span", {}, "workspace ", el("b", { text: workspace.display_name || workspace.handle })) : null,
+        ),
+      ),
+      el("div", {},
+        el("span", { class: "pill " + statusClass(watch.status), text: watch.status || "unknown" }),
+        el("span", { class: "pill", text: watch.visibility || "unlisted" }),
+      ),
+    );
+    app.append(hero);
+    if (watch.status === "expired") {
+      app.append(el("div", { class: "notice", text: "This watch expired. Its data may be purged after the grace period." }));
+    }
+    const cards = metrics.length > 0
+      ? metrics.map((metric) => metricCard(metric, byMetric.get(metric.id) || []))
+      : [el("div", { class: "notice", text: "This watch has no metrics yet." })];
+    app.append(el("div", { class: options.embed ? "" : "grid" }, cards));
+    if (!options.embed) app.append(footer(watch));
+  }
+
+  async function renderPortfolio(handle) {
+    clear(app);
+    app.append(header());
+    const workspaces = await rest("workspaces", new URLSearchParams({
+      handle: "eq." + handle,
+      select: "id,handle,display_name,theme,default_view",
+    }));
+    if (!workspaces || workspaces.length === 0) {
+      app.append(el("div", { class: "notice", text: `Workspace "${handle}" was not found.` }));
+      return;
+    }
+    const workspace = workspaces[0];
+    if (workspace.theme && workspace.theme.accent && /^#[0-9a-fA-F]{6}$/.test(workspace.theme.accent)) {
+      document.documentElement.style.setProperty("--accent", workspace.theme.accent);
+    }
+    const watches = await rest("watches", new URLSearchParams({
+      workspace_id: "eq." + workspace.id,
+      visibility: "eq.public",
+      select: "id,slug,title,description,status,last_run_at,expires_at",
+      order: "created_at.desc",
+    }));
+    app.append(el("div", { class: "hero" },
+      el("div", {},
+        el("h1", { text: workspace.display_name || workspace.handle }),
+        el("p", { class: "muted", text: "Public Earth observation watches for this workspace." }),
+      ),
+      el("div", { class: "pill", text: `${watches.length} public` }),
+    ));
+    if (!watches || watches.length === 0) {
+      app.append(el("div", { class: "notice", text: "No public watches yet." }));
+      return;
+    }
+    app.append(el("div", { class: "watch-list" }, watches.map((watch) => el("a", {
+      class: "card watch-link",
+      href: "#/w/" + encodeURIComponent(watch.slug),
+    },
+      el("div", { class: "card-head" },
+        el("h2", { text: watch.title || watch.slug }),
+        el("span", { class: "pill " + statusClass(watch.status), text: watch.status }),
+      ),
+      watch.description ? el("p", { class: "sub", text: watch.description }) : null,
+      el("div", { class: "sub", text: "last run " + fmtDate(watch.last_run_at) }),
+    ))));
+    app.append(footer(null));
+  }
+
+  function renderError(error) {
+    clear(app);
+    app.append(header());
+    app.append(el("div", { class: "error" },
+      el("strong", { text: "Could not load this watch." }),
+      el("p", { text: error.message || String(error) }),
+      el("p", { class: "small", text: "If this watch is unlisted, open the share link with its token." }),
+    ));
+  }
+
+  function renderSetup() {
+    clear(app);
+    app.append(el("div", { class: "notice" },
+      el("h1", { text: "Earthwatch viewer" }),
+      el("p", { text: "This viewer is not configured yet. Deploy it with your Supabase project:" }),
+      el("pre", { class: "mono", text: "earth watch viewer deploy --target supabase-storage" }),
+      el("p", { class: "small", text: "The CLI writes your Supabase URL, anon key, and workspace into this page." }),
+    ));
+  }
+
+  async function load() {
+    const route = parseRoute();
+    state.route = route;
+    document.body.classList.toggle("embed", route.view === "embed");
+    if (!CONFIG.supabaseUrl || !CONFIG.supabaseKey) {
+      renderSetup();
+      return;
+    }
+    try {
+      if (route.view === "portfolio") {
+        if (!route.handle) {
+          renderSetup();
+          return;
+        }
+        await renderPortfolio(route.handle);
+        return;
+      }
+      let payload = null;
+      if (route.token) {
+        payload = await loadSharedWatch(route.token);
+      } else {
+        payload = await loadPublicWatch(route.slug);
+      }
+      if (!payload) {
+        renderError(new Error(`Watch "${route.slug}" was not found or is not public.`));
+        return;
+      }
+      renderWatch(payload, { embed: route.view === "embed" });
+    } catch (error) {
+      renderError(error);
+    }
+  }
+
+  window.addEventListener("hashchange", () => { load(); window.scrollTo(0, 0); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+  state.timer = window.setInterval(() => { if (!document.hidden) load(); }, 60000);
+  load();
+})();
+</script>
+</body>
+</html>

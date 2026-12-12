@@ -28,9 +28,9 @@ $ earth watch run -f watch/examples/vineyard.yaml
 That executes the watch once through the Earth engine and writes a JSON
 snapshot. The Supabase schema, RLS, quotas, TTL, share-token RPC, resolved-plan
 contract, and the `run-watches` Edge Function are in this folder. The CDSE
-request/response path, the hosted `earth watch init` flow, the local plan
-resolver, and the hosted apply/login/get/list/run/delete flow were validated
-live. The viewer deployer is next. See [PLAN.md](PLAN.md).
+request/response path, a from-scratch schema reset, the hosted
+init/login/apply/run/viewer/share/usage flow, and the static viewer against
+live data were validated. See [PLAN.md](PLAN.md).
 
 - Landing and demo: <https://oscarhugopaz.github.io/earthwatch/>
 - Source: <https://github.com/oscarhugopaz/earth-cli/tree/main/watch>
@@ -123,6 +123,22 @@ convention is `earth.yaml`.
 | `every` | Cadence. Minimum is intentionally boring: hourly, not streaming. |
 | `ttl` | When the watch expires. The page becomes a tombstone, then data is purged. |
 | `visibility` | `unlisted` by default. Share the link; do not publish the farm. |
+| `webhook` | Optional HTTPS endpoint called after every run. |
+| `alert.change_percent` | Optional threshold. The run is marked as an alert when the latest interval moves by at least this percentage. |
+
+Webhooks are signed with `X-Earthwatch-Signature: sha256=<hmac>` using the
+project's `EARTHWATCH_WEBHOOK_SECRET`. The payload includes the run status,
+metric summaries, the latest and previous means, the percentage change, and an
+`alert` flag. Failed deliveries retry three times; non-HTTPS and private hosts
+are rejected. The endpoint and threshold live in the owner-only `watch_hooks`
+table, never in data exposed by public watch reads.
+
+```yaml
+spec:
+  webhook: https://hooks.example.com/earthwatch
+  alert:
+    change_percent: 15
+```
 
 The full list of observations is the one implemented by `earth-cli`:
 `vegetation`, `flood`, `moisture`, `temperature`, `burnt-area`, `snow`,
@@ -200,26 +216,35 @@ workspaces (
   theme jsonb,                 -- accent, logo, title
   default_view text,           -- single | portfolio | embed
   custom_domain text,          -- optional
+  viewer_url text,             -- where the static build is published
   created_at timestamptz
 )
-```
-
-The CLI deploys the viewer to **your** hosting:
-
-```console
-$ earth watch viewer deploy --target vercel
-$ earth watch viewer deploy --target github-pages
-$ earth watch viewer deploy --target supabase-storage
 ```
 
 The workspace is a row in your Supabase, not a Vercel project. Unlisted watches
 use a random `share_token`; public watches are readable with the anon key and
 RLS; private watches require the owner. A custom domain points to your viewer
-deployment. If you prefer, export the static build and host it anywhere.
+deployment, and `viewer_url` is the canonical public URL used by share links.
 
-The current landing and demo viewer stay in the
-[`earthwatch`](https://github.com/oscarhugopaz/earthwatch) repository; the
-production viewer template will live here when the deployer lands.
+The viewer is a single self-contained HTML file. Build it, preview it, and
+publish it to your own static host:
+
+```console
+$ earth watch viewer deploy --watch vineyard
+$ earth watch viewer serve
+$ earth watch viewer open --watch vineyard
+$ earth watch workspace update --viewer-url https://viewer.example.com
+```
+
+`deploy` writes `earthwatch-viewer/index.html` with your Supabase URL, anon key,
+workspace, and theme already embedded. `serve` previews it at
+`http://127.0.0.1:8787`. Publish that file with Vercel, Netlify, GitHub Pages,
+Cloudflare Pages, S3, or any web server, then save the public URL with
+`workspace update --viewer-url`. `share` and `viewer open` use that URL.
+
+Supabase Storage serves HTML as `text/plain` for security, so the viewer cannot
+be hosted directly on `*.supabase.co`; the static export keeps hosting under
+the user's control.
 
 ## Target CLI
 
@@ -232,15 +257,26 @@ $ earth watch list                             # available now
 $ earth watch get <slug>                       # available now
 $ earth watch run <slug>                       # available now
 $ earth watch delete <slug> --yes              # available now
-$ earth watch viewer deploy --target vercel     # next
+$ earth watch share <slug> [--rotate]          # available now
+$ earth watch usage                            # available now
+$ earth watch workspace show                   # available now
+$ earth watch workspace update --viewer-url    # available now
+$ earth watch viewer deploy                    # available now
+$ earth watch viewer serve                     # available now
+$ earth watch viewer open                      # available now
 ```
 
 `init` applies the schema, deploys the Edge Function, sets the Copernicus and
 runner secrets, stores the runner secret in Vault, and creates the cron jobs.
+Schema upgrades are tracked in `public.earthwatch_migrations`, so re-running
+`init` only applies new migrations and redeploys the runner.
+
 `plan` resolves each observation into the portable runtime plan; `apply` writes
 it with the user's JWT. Both print their work with `--print`/`--dry-run` or
 `--json` before touching anything. Hosted `list`, `get`, `run`, and `delete`
-operate on the user's project. `viewer deploy` is next.
+operate on the user's project. `usage` shows active watches, metric counts, and
+estimated processing units per day. `viewer deploy` exports the static viewer;
+hosting stays with the user.
 
 ## Target architecture
 
@@ -287,9 +323,9 @@ What this deliberately does **not** do:
 
 | Version | Scope |
 | --- | --- |
-| **v0.1 · now** | Watch spec, local `earth watch run`/`plan`, Supabase blueprint, Edge Function, `earth watch init`, magic-link login, `apply`, and hosted `get/list/delete/run`. |
-| **v0.2** | Viewer template + `earth watch viewer deploy` + workspaces. |
-| **v1.0** | More providers, threshold alerts, team workspaces, viewer themes. |
+| **v0.1** | Watch spec, local `earth watch run`/`plan`, Supabase blueprint, Edge Function, `earth watch init`, magic-link login, `apply`, and hosted `get/list/delete/run`. |
+| **v0.2 · now** | Viewer export/serve, workspace show/update, share rotation, usage estimates, incremental schema upgrades. |
+| **v1.0** | More providers, team workspaces, viewer themes, declarative reconciliation. |
 
 ## Layout
 

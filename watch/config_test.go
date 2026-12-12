@@ -31,7 +31,7 @@ func TestSaveLoadConfig(t *testing.T) {
 		ProjectRef: "abcdefghijklmnopqrst",
 		URL:        "https://abcdefghijklmnopqrst.supabase.co",
 		AnonKey:    "anon-key",
-	}, RunnerSecret: "runner-secret"}
+	}, RunnerSecret: "runner-secret", WebhookSecret: "webhook-secret"}
 	if err := SaveConfig(path, want); err != nil {
 		t.Fatalf("SaveConfig: %v", err)
 	}
@@ -53,7 +53,8 @@ func TestSaveLoadConfig(t *testing.T) {
 	if got.Supabase.ProjectRef != want.Supabase.ProjectRef ||
 		got.Supabase.URL != want.Supabase.URL ||
 		got.Supabase.AnonKey != want.Supabase.AnonKey ||
-		got.RunnerSecret != want.RunnerSecret {
+		got.RunnerSecret != want.RunnerSecret ||
+		got.WebhookSecret != want.WebhookSecret {
 		t.Fatalf("config = %+v, want %+v", got, want)
 	}
 }

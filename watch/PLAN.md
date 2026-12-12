@@ -60,7 +60,7 @@ verified in Phase 3.
 - [x] Statistical API request from the resolved plan (validated live).
 - [x] Normalize intervals into `watch_series`; record `watch_runs`.
 - [x] Update `next_run_at` / `last_error`; partial results stay honest.
-- [ ] Cron schedule (pg_cron + pg_net). Deferred to Phase 3: it needs the project ref and runner secret. The manual invoke path and SQL example are documented.
+- [x] Cron schedule (pg_cron + pg_net), created by `earth watch init`.
 - [x] Fixture test for plan → request → normalized series.
 
 **Done when:** the CDSE request/response path is validated live, the helper
@@ -97,36 +97,56 @@ live; a fresh-project init run is the final verification.
 Edge Function can execute. Validated live: apply, cron execution, manual run,
 list, get, delete, and idempotent re-apply.
 
-## Phase 5 — Viewer + deploy
+## Phase 5 — Viewer + deploy · done (static)
 
-- [ ] Static viewer template reading the user's Supabase.
-- [ ] Three layouts: single watch, portfolio, embed.
-- [ ] Share tokens for unlisted watches; public reads via RLS.
-- [ ] `earth watch viewer deploy --target vercel|github-pages|supabase-storage`.
-- [ ] `earth watch viewer open` prints the URL.
-- [ ] The viewer is a static build; the user owns the deployment.
+- [x] Static viewer template reading the user's Supabase.
+- [x] Three layouts: single watch, portfolio, embed.
+- [x] Share tokens for unlisted watches; public reads via RLS.
+- [x] Unlisted watches read through `earthwatch_get_watch_by_share_token`.
+- [x] `earth watch viewer deploy` builds a self-contained `index.html`.
+- [x] `earth watch viewer serve` previews it locally.
+- [x] `earth watch viewer open` prints the public URL or local build.
+- [x] `earth watch workspace update --viewer-url` points share links at the user's host.
+- [x] The viewer is a static build; the user owns the deployment.
 
-**Done when:** the CLI deploys a working viewer to the user's hosting and prints
-the public URL.
+Supabase Storage serves HTML as `text/plain` by design, so one-click hosting on
+`*.supabase.co` is not possible. The CLI exports the static file for Vercel,
+Netlify, GitHub Pages, Cloudflare Pages, S3, or any web server.
 
-## Phase 6 — Workspaces and sharing
+**Done when:** the CLI produces a working viewer for the user's hosting and the
+workspace can point at its public URL.
 
-- [ ] Handles, themes, and display names.
-- [ ] Custom domains on the user's viewer.
-- [ ] Share-link rotation and revocation.
-- [ ] Quota and cost visibility in the CLI.
-- [ ] Realtime updates in the viewer.
+## Phase 6 — Workspaces and sharing · done
+
+- [x] Handles, themes, and display names.
+- [x] Custom domains on the user's viewer (stored as workspace metadata).
+- [x] Share-link rotation and revocation.
+- [x] Quota and processing-unit visibility in the CLI.
+- [x] Realtime publication for `watch_series` (the static viewer polls).
 
 **Done when:** one user can run multiple watches under one branded workspace
 without any central account.
 
-## Phase 7 — Release
+## Phase 7 — Release · in progress
 
-- [ ] End-to-end test against a disposable Supabase project.
-- [ ] `earthwatch` schema and viewer versioning.
-- [ ] Release binaries and Homebrew formula.
-- [ ] Docs: install, init, apply, deploy, destroy.
+- [x] End-to-end from an empty schema: drop all Earthwatch objects, apply both
+      migrations, create a fresh auth user, apply, run, view, share, usage, delete.
+      Creating a separate disposable Supabase project was blocked by the
+      available token (`403 Forbidden` on `projects create`).
+- [x] Schema versioning with `public.earthwatch_migrations` and viewer
+      `viewerVersion`.
+- [x] Release binaries and Homebrew formula (v0.6.1 line).
+- [x] Docs: install, init, apply, viewer deploy, destroy.
 - [ ] Update the separate `earthwatch` landing/demo with the shipped commands.
 
 **Done when:** a new user can go from `install` to a live watch by following the
 README, with no private infrastructure involved.
+
+## Phase 8 — Events · done
+
+- [x] `spec.webhook` with HMAC-SHA256 signatures.
+- [x] Webhook URLs isolated in owner-only `watch_hooks` (never public metadata).
+- [x] Delivery retries and private-host rejection.
+- [x] `spec.alert.change_percent` computed from the latest two intervals.
+- [x] Payload includes metric summaries, latest/previous means, and change.
+- [x] Init generates and stores `EARTHWATCH_WEBHOOK_SECRET`.

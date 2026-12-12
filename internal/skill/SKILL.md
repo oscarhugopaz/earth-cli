@@ -69,8 +69,8 @@ earth watch run -f earth.yaml
 - `earth watch plan` resolves the runtime plan (evalscript, collection, resolution, interval, PU estimate) without writing to Supabase.
 - `earth watch run` executes once and writes `data/<name>.json`. It does not schedule or persist anything.
 - Hosted setup uses the user's own Supabase: `earth watch init`, then `earth watch login --email` for a magic link. `init` needs the Supabase CLI logged in; use a dedicated project.
-- `earth watch apply -f earth.yaml` upserts the workspace, watch, metrics, and plans with the user's JWT. `list`, `get <slug>`, `run <slug>`, and `delete <slug> --yes` operate on that project; `run` verifies ownership.
-- Never print the runner secret or service role key. Viewer deploy and alerting are not implemented yet; do not invent them.
+- `apply -f earth.yaml` upserts the workspace, watch, metrics, and plans. `list`, `get`, `run`, `share`, `usage`, `workspace`, and `delete` operate on that project.
+- `viewer deploy` exports a static `index.html`; host it and set `workspace update --viewer-url`. `spec.webhook` posts signed runs and `spec.alert.change_percent` marks alerts. Never print the runner or webhook secrets.
 
 ## Download an asset
 
@@ -89,7 +89,7 @@ Inspect the item's named assets first. Downloads support HTTP(S), not S3 or prov
 - Check product units, scaling, masks, and categorical treatment before interpreting values. A median class code is not necessarily a dominant land-cover class.
 - Do not describe averaged interval percentiles as percentiles of the pooled samples.
 - `water-temperature` concerns lakes, not open-ocean SST. `aerosol` is an absorbing aerosol index, not Sentinel-3 aerosol optical depth.
-- Hosted scheduling is implemented through Supabase Cron. Do not invent commands outside `init`, `login`, `logout`, `plan`, `apply`, `list`, `get`, `run`, `delete`, and `validate`. The viewer deployer is still pending.
+- Hosted scheduling uses Supabase Cron. Do not invent commands outside `init`, `login`, `logout`, `plan`, `apply`, `list`, `get`, `run`, `share`, `usage`, `workspace`, `viewer`, `delete`, and `validate`.
 
 ## Troubleshoot
 

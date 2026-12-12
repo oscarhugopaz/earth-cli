@@ -65,9 +65,30 @@ jobs:
           node <<'NODE'
           const { parse } = require('pgsql-parser');
           const fs = require('fs');
-          const sql = fs.readFileSync('watch/supabase/migrations/20261210000100_init.sql', 'utf8');
-          const ast = parse(sql);
-          console.log(`SQL parsed: ${ast.stmts ? ast.stmts.length : 'ok'} statements`);
+          const path = require('path');
+          const dir = 'watch/supabase/migrations';
+          for (const file of fs.readdirSync(dir).filter((name) => name.endsWith('.sql')).sort()) {
+            const sql = fs.readFileSync(path.join(dir, file), 'utf8');
+            const ast = parse(sql);
+            console.log(`${file}: ${ast.stmts ? ast.stmts.length : 'ok'} statements`);
+          }
+          NODE
+      - name: Validate viewer template
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('watch/viewer/index.html', 'utf8');
+          if (!html.includes('id="earthwatch-config"')) {
+            throw new Error('viewer config marker is missing');
+          }
+          const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+          if (scripts.length === 0) {
+            throw new Error('viewer has no inline script');
+          }
+          for (const [, source] of scripts) {
+            new Function(source);
+          }
+          console.log(`Viewer template valid: ${scripts.length} inline script`);
           NODE
       - name: Validate plan schema and example
         run: |

@@ -21,7 +21,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 import {
   buildStatisticsRequest,
+  changePercent,
   durationToMs,
+  isPrivateWebhookHost,
   normalizeStatistics,
   validatePlan,
   type MetricSummary,
@@ -41,6 +43,8 @@ interface WatchResult {
   status: "ok" | "partial" | "error" | "skipped";
   metrics: number;
   intervals: number;
+  alert?: boolean;
+  details?: MetricSummary[];
   error?: string;
 }
 
@@ -227,6 +231,75 @@ async function scheduleNext(
   }
 }
 
+async function hmacHex(secret: string, body: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
+  return [...new Uint8Array(signature)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function deliverWebhook(watch: WatchRow, result: WatchResult, rawURL: string): Promise<void> {
+  if (!rawURL) return;
+
+  let target: URL;
+  try {
+    target = new URL(rawURL);
+  } catch {
+    console.error("webhook: invalid URL", watch.slug);
+    return;
+  }
+  if (target.protocol !== "https:" || isPrivateWebhookHost(target.hostname)) {
+    console.error("webhook: refusing non-public or non-HTTPS URL", watch.slug, target.hostname);
+    return;
+  }
+
+  const payload = {
+    event: result.alert ? "watch.alert" : "watch.run",
+    watch: { id: watch.id, slug: watch.slug },
+    status: result.status,
+    metrics: result.metrics,
+    intervals: result.intervals,
+    alert: Boolean(result.alert),
+    details: result.details ?? [],
+    sent_at: new Date().toISOString(),
+  };
+  const body = JSON.stringify(payload);
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+    "user-agent": "earthwatch/1",
+  };
+  const secret = Deno.env.get("EARTHWATCH_WEBHOOK_SECRET");
+  if (secret) {
+    headers["x-earthwatch-signature"] = "sha256=" + await hmacHex(secret, body);
+    headers["x-earthwatch-event"] = payload.event;
+  }
+
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const response = await fetch(target, {
+        method: "POST",
+        headers,
+        body,
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (response.ok) return;
+      if (response.status !== 429 && response.status < 500) {
+        console.error("webhook: rejected", watch.slug, response.status);
+        return;
+      }
+    } catch (error) {
+      console.error("webhook: attempt failed", watch.slug, attempt, message(error));
+    }
+    if (attempt < 3) await sleep(500 * 2 ** (attempt - 1));
+  }
+  console.error("webhook: delivery failed", watch.slug);
+}
+
 async function runWatch(supabase: SupabaseClient, watch: WatchRow): Promise<WatchResult> {
   const startedAt = new Date();
 
@@ -248,6 +321,17 @@ async function runWatch(supabase: SupabaseClient, watch: WatchRow): Promise<Watc
 
   const runId = (run as { id: number }).id;
 
+  const { data: hook, error: hookError } = await supabase
+    .from("watch_hooks")
+    .select("webhook_url, alert_change_percent")
+    .eq("watch_id", watch.id)
+    .maybeSingle();
+  if (hookError) {
+    console.error("watch_hooks read failed", watch.slug, hookError.message);
+  }
+  const hookURL = (hook as { webhook_url?: string } | null)?.webhook_url ?? "";
+  const alertThreshold = Number((hook as { alert_change_percent?: number } | null)?.alert_change_percent ?? 0);
+
   const { data: metricData, error: metricError } = await supabase
     .from("watch_metrics")
     .select("*")
@@ -258,7 +342,9 @@ async function runWatch(supabase: SupabaseClient, watch: WatchRow): Promise<Watc
     const reason = `metrics: ${metricError.message}`;
     await closeRun(supabase, runId, startedAt, "error", [], 0, reason);
     await scheduleNext(supabase, watch, reason);
-    return { watch: watch.slug, status: "error", metrics: 0, intervals: 0, error: reason };
+    const result: WatchResult = { watch: watch.slug, status: "error", metrics: 0, intervals: 0, error: reason };
+    await deliverWebhook(watch, result, hookURL);
+    return result;
   }
 
   const metrics = (metricData ?? []) as WatchMetricRow[];
@@ -266,7 +352,9 @@ async function runWatch(supabase: SupabaseClient, watch: WatchRow): Promise<Watc
     const reason = "no metrics configured";
     await closeRun(supabase, runId, startedAt, "skipped", [], 0, reason);
     await scheduleNext(supabase, watch, reason);
-    return { watch: watch.slug, status: "skipped", metrics: 0, intervals: 0, error: reason };
+    const result: WatchResult = { watch: watch.slug, status: "skipped", metrics: 0, intervals: 0, error: reason };
+    await deliverWebhook(watch, result, hookURL);
+    return result;
   }
 
   const summaries: MetricSummary[] = [];
@@ -340,6 +428,9 @@ async function runWatch(supabase: SupabaseClient, watch: WatchRow): Promise<Watc
       }
 
       const latest = points.length > 0 ? points[points.length - 1] : null;
+      const previous = points.length >= 2 ? points[points.length - 2] : null;
+      const change = changePercent(latest?.mean ?? null, previous?.mean ?? null);
+      const alert = alertThreshold > 0 && change !== null && Math.abs(change) >= alertThreshold;
       intervalCount += points.length;
       summaries.push({
         metric_id: metric.id,
@@ -347,6 +438,9 @@ async function runWatch(supabase: SupabaseClient, watch: WatchRow): Promise<Watc
         index: plan.index ?? plan.title ?? plan.output_id,
         intervals: points.length,
         latest_mean: latest?.mean ?? null,
+        previous_mean: previous?.mean ?? null,
+        change_percent: change,
+        alert,
       });
     } catch (error) {
       const reason = message(error);
@@ -358,6 +452,9 @@ async function runWatch(supabase: SupabaseClient, watch: WatchRow): Promise<Watc
         index: plan.index ?? plan.title ?? null,
         intervals: 0,
         latest_mean: null,
+        previous_mean: null,
+        change_percent: null,
+        alert: false,
         error: reason,
       });
     }
@@ -371,13 +468,17 @@ async function runWatch(supabase: SupabaseClient, watch: WatchRow): Promise<Watc
   await closeRun(supabase, runId, startedAt, status, summaries, intervalCount, errorMessage);
   await scheduleNext(supabase, watch, errorMessage);
 
-  return {
+  const result: WatchResult = {
     watch: watch.slug,
     status,
     metrics: summaries.length,
     intervals: intervalCount,
+    alert: summaries.some((summary) => summary.alert),
+    details: summaries,
     error: errorMessage ?? undefined,
   };
+  await deliverWebhook(watch, result, hookURL);
+  return result;
 }
 
 Deno.serve(async (req) => {
@@ -456,6 +557,13 @@ Deno.serve(async (req) => {
       if (!workspace) {
         return json({ error: "only the workspace owner can run this watch" }, 403);
       }
+
+      // Lease the watch so the cron runner does not claim it while this manual
+      // run is in flight. runWatch replaces the lease with the real cadence.
+      await supabase
+        .from("watches")
+        .update({ next_run_at: new Date(Date.now() + 10 * 60_000).toISOString() })
+        .eq("id", owned.id);
 
       const result = await runWatch(supabase, owned as WatchRow);
       return json({ mode: "run-watch", results: [result] });

@@ -34,6 +34,47 @@ func TestEmbeddedBlueprint(t *testing.T) {
 		}
 	}
 
+	hooksMigration, err := SupabaseFS.ReadFile("supabase/migrations/20261212000200_hooks.sql")
+	if err != nil {
+		t.Fatalf("hooks migration: %v", err)
+	}
+	for _, fragment := range []string{
+		"watch_hooks",
+		"earthwatch_can_write_watch",
+		"enable row level security",
+	} {
+		if !strings.Contains(string(hooksMigration), fragment) {
+			t.Fatalf("hooks migration is missing %q", fragment)
+		}
+	}
+
+	viewerMigration, err := SupabaseFS.ReadFile("supabase/migrations/20261212000100_viewer.sql")
+	if err != nil {
+		t.Fatalf("viewer migration: %v", err)
+	}
+	for _, fragment := range []string{
+		"viewer_url",
+		"supabase_realtime",
+	} {
+		if !strings.Contains(string(viewerMigration), fragment) {
+			t.Fatalf("viewer migration is missing %q", fragment)
+		}
+	}
+
+	viewer, err := ViewerFS.ReadFile("viewer/index.html")
+	if err != nil {
+		t.Fatalf("viewer: %v", err)
+	}
+	for _, fragment := range []string{
+		`id="earthwatch-config"`,
+		"earthwatch_get_watch_by_share_token",
+		"#/w/",
+	} {
+		if !strings.Contains(string(viewer), fragment) {
+			t.Fatalf("viewer is missing %q", fragment)
+		}
+	}
+
 	watchSchema, err := SchemaFS.ReadFile("schema/earth.schema.json")
 	if err != nil {
 		t.Fatalf("watch schema: %v", err)

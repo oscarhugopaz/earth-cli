@@ -71,7 +71,32 @@ export interface MetricSummary {
   index: string | null;
   intervals: number;
   latest_mean: number | null;
+  previous_mean?: number | null;
+  change_percent?: number | null;
+  alert?: boolean;
   error?: string;
+}
+
+export function isPrivateWebhookHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".local") || host === "metadata.google.internal") {
+    return true;
+  }
+  if (/^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host) || /^169\.254\./.test(host)) {
+    return true;
+  }
+  if (/^172\.(1[6-9]|2[0-9]|3[01])\./.test(host)) {
+    return true;
+  }
+  return host === "::1" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80");
+}
+
+export function changePercent(latest: number | null, previous: number | null): number | null {
+  if (latest === null || previous === null || !Number.isFinite(latest) || !Number.isFinite(previous)) {
+    return null;
+  }
+  if (previous === 0) return null;
+  return ((latest - previous) / Math.abs(previous)) * 100;
 }
 
 export function durationToMs(raw: string): number {

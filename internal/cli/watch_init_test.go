@@ -10,7 +10,8 @@ import (
 
 func TestBuildWatchCronSQL(t *testing.T) {
 	secret := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-	sql := buildWatchCronSQL("https://abcdefghijklmnopqrst.supabase.co", secret)
+	webhookSecret := "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+	sql := buildWatchCronSQL("https://abcdefghijklmnopqrst.supabase.co", secret, webhookSecret)
 
 	for _, fragment := range []string{
 		"earthwatch-run",
@@ -27,7 +28,13 @@ func TestBuildWatchCronSQL(t *testing.T) {
 		}
 	}
 	if got := strings.Count(sql, secret); got != 2 {
-		t.Fatalf("secret appears %d times, want 2 (Vault create/update only)", got)
+		t.Fatalf("runner secret appears %d times, want 2 (Vault create/update only)", got)
+	}
+	if got := strings.Count(sql, webhookSecret); got != 2 {
+		t.Fatalf("webhook secret appears %d times, want 2 (Vault create/update only)", got)
+	}
+	if !strings.Contains(sql, "earthwatch_webhook_secret") {
+		t.Fatal("cron SQL is missing the webhook secret")
 	}
 }
 
@@ -109,11 +116,49 @@ func TestPrintWatchInitPlan(t *testing.T) {
 		"## 2. Edge Function",
 		"## 3. Secrets",
 		"EARTHWATCH_RUNNER_SECRET=<generated-runner-secret>",
+		"EARTHWATCH_WEBHOOK_SECRET=<generated-webhook-secret>",
 		"## 4. Cron and Vault",
 		"/tmp/watch.yaml",
 	} {
 		if !strings.Contains(text, fragment) {
 			t.Fatalf("plan is missing %q", fragment)
 		}
+	}
+}
+
+func TestWatchMigrations(t *testing.T) {
+	migrations, err := watchMigrations()
+	if err != nil {
+		t.Fatalf("watchMigrations: %v", err)
+	}
+	if len(migrations) < 2 {
+		t.Fatalf("migrations = %d, want at least 2", len(migrations))
+	}
+	if migrations[0].Name != baseMigrationName {
+		t.Fatalf("first migration = %q", migrations[0].Name)
+	}
+	for i := 1; i < len(migrations); i++ {
+		if migrations[i-1].Name >= migrations[i].Name {
+			t.Fatalf("migrations are not sorted: %q >= %q", migrations[i-1].Name, migrations[i].Name)
+		}
+	}
+}
+
+func TestPendingWatchMigrations(t *testing.T) {
+	pending, err := pendingWatchMigrations([]string{baseMigrationName})
+	if err != nil {
+		t.Fatalf("pendingWatchMigrations: %v", err)
+	}
+	for _, migration := range pending {
+		if migration.Name == baseMigrationName {
+			t.Fatal("baseline migration should be skipped")
+		}
+	}
+	all, err := watchMigrations()
+	if err != nil {
+		t.Fatalf("watchMigrations: %v", err)
+	}
+	if len(pending) != len(all)-1 {
+		t.Fatalf("pending = %d, want %d", len(pending), len(all)-1)
 	}
 }

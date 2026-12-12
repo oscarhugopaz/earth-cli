@@ -95,3 +95,88 @@ func TestParseDuration(t *testing.T) {
 		t.Fatal("expected an invalid duration error")
 	}
 }
+
+func TestLoadWebhookAndAlert(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "hooks.yaml")
+	err := os.WriteFile(path, []byte(strings.TrimSpace(`
+apiVersion: earth/v1
+kind: Watch
+metadata:
+  name: hooks
+spec:
+  area:
+    bbox: [-70.8, -33.6, -70.4, -33.3]
+  metrics:
+    - observation: vegetation
+  window: 30d
+  every: 24h
+  ttl: 7d
+  webhook: https://hooks.example.com/earthwatch
+  alert:
+    change_percent: 15
+`)), 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	watch, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if watch.Spec.Webhook != "https://hooks.example.com/earthwatch" {
+		t.Fatalf("webhook = %q", watch.Spec.Webhook)
+	}
+	if watch.Spec.Alert == nil || watch.Spec.Alert.ChangePercent != 15 {
+		t.Fatalf("alert = %+v", watch.Spec.Alert)
+	}
+}
+
+func TestLoadRejectsInsecureWebhook(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "hooks.yaml")
+	err := os.WriteFile(path, []byte(strings.TrimSpace(`
+apiVersion: earth/v1
+kind: Watch
+metadata:
+  name: hooks
+spec:
+  area:
+    bbox: [-70.8, -33.6, -70.4, -33.3]
+  metrics:
+    - observation: vegetation
+  window: 30d
+  every: 24h
+  ttl: 7d
+  webhook: http://hooks.example.com/earthwatch
+`)), 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(path); err == nil {
+		t.Fatal("expected an insecure webhook error")
+	}
+}
+
+func TestLoadRejectsInvalidAlert(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "hooks.yaml")
+	err := os.WriteFile(path, []byte(strings.TrimSpace(`
+apiVersion: earth/v1
+kind: Watch
+metadata:
+  name: hooks
+spec:
+  area:
+    bbox: [-70.8, -33.6, -70.4, -33.3]
+  metrics:
+    - observation: vegetation
+  window: 30d
+  every: 24h
+  ttl: 7d
+  alert:
+    change_percent: -1
+`)), 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(path); err == nil {
+		t.Fatal("expected an invalid alert error")
+	}
+}

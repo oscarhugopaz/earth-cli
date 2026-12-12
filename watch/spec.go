@@ -4,6 +4,7 @@ package watch
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"regexp"
 	"strconv"
@@ -36,6 +37,14 @@ type Spec struct {
 	Every      string   `yaml:"every" json:"every"`
 	TTL        string   `yaml:"ttl" json:"ttl"`
 	Visibility string   `yaml:"visibility" json:"visibility"`
+	Webhook    string   `yaml:"webhook,omitempty" json:"webhook,omitempty"`
+	Alert      *Alert   `yaml:"alert,omitempty" json:"alert,omitempty"`
+}
+
+// Alert configures a change threshold. The runner includes the change in the
+// webhook payload and marks the run as an alert when it is crossed.
+type Alert struct {
+	ChangePercent float64 `yaml:"change_percent" json:"change_percent"`
 }
 
 // Area is the patch of Earth to watch.
@@ -128,6 +137,18 @@ func (w *Watch) Validate() error {
 	case "unlisted", "private", "public":
 	default:
 		return fmt.Errorf("spec.visibility must be unlisted, private or public")
+	}
+	if strings.TrimSpace(w.Spec.Webhook) != "" {
+		parsed, err := url.Parse(strings.TrimSpace(w.Spec.Webhook))
+		if err != nil || parsed.Host == "" || parsed.Scheme != "https" {
+			return fmt.Errorf("spec.webhook must be an https URL")
+		}
+		w.Spec.Webhook = parsed.String()
+	}
+	if w.Spec.Alert != nil {
+		if w.Spec.Alert.ChangePercent <= 0 || w.Spec.Alert.ChangePercent > 1000 {
+			return fmt.Errorf("spec.alert.change_percent must be between 0 and 1000")
+		}
 	}
 	return nil
 }

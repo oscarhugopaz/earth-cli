@@ -1,6 +1,8 @@
 import {
   buildStatisticsRequest,
+  changePercent,
   durationToMs,
+  isPrivateWebhookHost,
   normalizeStatistics,
   validatePlan,
   type Plan,
@@ -152,4 +154,24 @@ Deno.test("validatePlan rejects unsupported versions", () => {
   assertEquals(validatePlan(plan), null, "valid plan");
   const bad = { ...plan, version: 2 };
   assert(validatePlan(bad) !== null, "expected a version error");
+});
+
+Deno.test("changePercent handles direction, zero, and missing values", () => {
+  assert(changePercent(110, 100) === 10, "positive change");
+  assert(changePercent(90, 100) === -10, "negative change");
+  assert(changePercent(100, 0) === null, "zero baseline");
+  assert(changePercent(null, 100) === null, "missing latest");
+  assert(changePercent(100, null) === null, "missing previous");
+});
+
+Deno.test("isPrivateWebhookHost blocks local and private ranges", () => {
+  assert(isPrivateWebhookHost("localhost"), "localhost");
+  assert(isPrivateWebhookHost("api.local"), "mDNS");
+  assert(isPrivateWebhookHost("127.0.0.1"), "loopback");
+  assert(isPrivateWebhookHost("10.0.0.5"), "private 10/8");
+  assert(isPrivateWebhookHost("172.16.4.2"), "private 172.16/12");
+  assert(isPrivateWebhookHost("192.168.1.7"), "private 192.168/16");
+  assert(isPrivateWebhookHost("fe80::1"), "link-local IPv6");
+  assert(!isPrivateWebhookHost("hooks.example.com"), "public host");
+  assert(!isPrivateWebhookHost("8.8.8.8"), "public IP");
 });

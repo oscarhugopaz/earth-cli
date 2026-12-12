@@ -435,8 +435,29 @@ $ earth watch run vineyard
 
 `apply` writes the workspace, watch, metrics, and resolved plans with your own
 JWT. The Edge Function executes them on the cron schedule, and `run <slug>`
-executes one watch synchronously. `earth watch viewer deploy` is next. See
-[`watch/README.md`](watch/README.md) for the full design.
+executes one watch synchronously.
+
+Build the static viewer with `earth watch viewer deploy`, preview it with
+`earth watch viewer serve`, and publish `earthwatch-viewer/index.html` on your
+own hosting. Then point the workspace at it:
+
+```console
+$ earth watch viewer deploy --watch vineyard
+$ earth watch workspace update --viewer-url https://viewer.example.com
+$ earth watch share vineyard
+```
+
+`usage` shows quota and processing-unit estimates. A watch can also declare a
+signed webhook and a change threshold:
+
+```yaml
+spec:
+  webhook: https://hooks.example.com/earthwatch
+  alert:
+    change_percent: 15
+```
+
+See [`watch/README.md`](watch/README.md) for the full design.
 
 ### Machine-readable output
 
@@ -725,9 +746,9 @@ Still planned, and not claimed anywhere in the CLI:
 - additional EO providers (NASA, Landsat, Microsoft Planetary Computer);
 - open-ocean sea-surface temperature (needs a confirmed marine product/band);
 - remote/local raster processing for products the Statistical API cannot serve;
-- hosted Earthwatch commands on the user's own Supabase — `earth watch init`,
-  `plan`, `login`, `apply`, `list`, `get`, `delete`, `run <slug>`, and local
-  `earth watch run` are implemented; `viewer deploy` is next;
+- hosted Earthwatch commands on the user's own Supabase — `init`, `plan`,
+  `login`, `apply`, `list`, `get`, `delete`, `share`, `usage`, `workspace`,
+  `viewer`, and `run <slug>` are implemented;
 - declarative Earth observation as code (`earth.yaml`, `earth plan`,
   `earth apply`);
 - MCP integration so agents can use Earth observation as a tool.

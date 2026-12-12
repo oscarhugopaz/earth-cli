@@ -17,21 +17,22 @@ import (
 )
 
 type hostedWatchRow struct {
-	ID          string     `json:"id"`
-	Slug        string     `json:"slug"`
-	Title       string     `json:"title"`
-	Description string     `json:"description"`
-	Status      string     `json:"status"`
-	Visibility  string     `json:"visibility"`
-	BBox        []float64  `json:"bbox"`
-	WindowLabel string     `json:"window_label"`
-	Cadence     string     `json:"cadence"`
-	TTL         string     `json:"ttl"`
-	ExpiresAt   time.Time  `json:"expires_at"`
-	NextRunAt   *time.Time `json:"next_run_at"`
-	LastRunAt   *time.Time `json:"last_run_at"`
-	LastError   *string    `json:"last_error"`
-	ShareToken  string     `json:"share_token"`
+	ID          string          `json:"id"`
+	Slug        string          `json:"slug"`
+	Title       string          `json:"title"`
+	Description string          `json:"description"`
+	Status      string          `json:"status"`
+	Visibility  string          `json:"visibility"`
+	BBox        []float64       `json:"bbox"`
+	WindowLabel string          `json:"window_label"`
+	Cadence     string          `json:"cadence"`
+	TTL         string          `json:"ttl"`
+	ExpiresAt   time.Time       `json:"expires_at"`
+	NextRunAt   *time.Time      `json:"next_run_at"`
+	LastRunAt   *time.Time      `json:"last_run_at"`
+	LastError   *string         `json:"last_error"`
+	ShareToken  string          `json:"share_token"`
+	Metadata    json.RawMessage `json:"metadata"`
 	Workspace   *struct {
 		Handle string `json:"handle"`
 	} `json:"workspaces"`
@@ -57,6 +58,11 @@ type hostedRunRow struct {
 	DurationMS   *int       `json:"duration_ms"`
 	ErrorMessage *string    `json:"error_message"`
 	Payload      any        `json:"payload"`
+}
+
+type hostedHookRow struct {
+	WebhookURL         string   `json:"webhook_url"`
+	AlertChangePercent *float64 `json:"alert_change_percent"`
 }
 
 type hostedSeriesRow struct {
@@ -85,14 +91,11 @@ func (w hostedWatchRow) metricCount() int {
 }
 
 func hostedClient(cmd *cobra.Command, env Environment) (*supabase.Client, watch.Session, error) {
-	configPath := watch.ConfigPath(env.LookupEnv)
-	cfg, found, err := watch.LoadConfig(configPath)
+	cfg, err := loadHostedConfig(env)
 	if err != nil {
-		return nil, watch.Session{}, apperr.Wrap(err, "read watch config")
+		return nil, watch.Session{}, err
 	}
-	if !found || strings.TrimSpace(cfg.Supabase.URL) == "" || strings.TrimSpace(cfg.Supabase.AnonKey) == "" {
-		return nil, watch.Session{}, apperr.Usage("this command requires an initialized project; run `earth watch init` first")
-	}
+	client := supabase.New(cfg.Supabase.URL, cfg.Supabase.AnonKey)
 
 	authPath := watch.AuthPath(env.LookupEnv)
 	if authPath == "" {
@@ -106,7 +109,6 @@ func hostedClient(cmd *cobra.Command, env Environment) (*supabase.Client, watch.
 		return nil, watch.Session{}, apperr.Usage("this command requires a session; run `earth watch login --email <email>` first")
 	}
 
-	client := supabase.New(cfg.Supabase.URL, cfg.Supabase.AnonKey)
 	authSession, err = ensureAuthSession(cmd.Context(), client, authPath, authSession)
 	if err != nil {
 		return nil, watch.Session{}, err
@@ -127,6 +129,18 @@ func hostedClient(cmd *cobra.Command, env Environment) (*supabase.Client, watch.
 	return client, authSession, nil
 }
 
+func loadHostedConfig(env Environment) (watch.Config, error) {
+	configPath := watch.ConfigPath(env.LookupEnv)
+	cfg, found, err := watch.LoadConfig(configPath)
+	if err != nil {
+		return watch.Config{}, apperr.Wrap(err, "read watch config")
+	}
+	if !found || strings.TrimSpace(cfg.Supabase.URL) == "" || strings.TrimSpace(cfg.Supabase.AnonKey) == "" {
+		return watch.Config{}, apperr.Usage("this command requires an initialized project; run `earth watch init` first")
+	}
+	return cfg, nil
+}
+
 func newWatchListCommand(env Environment) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list",
@@ -142,7 +156,7 @@ func newWatchListCommand(env Environment) *cobra.Command {
 				return err
 			}
 
-			query := "/rest/v1/watches?select=id,slug,title,status,visibility,expires_at,last_run_at,next_run_at,last_error,workspaces!inner(handle),watch_metrics(count)" +
+			query := "/rest/v1/watches?select=id,slug,title,status,visibility,expires_at,last_run_at,next_run_at,last_error,metadata,workspaces!inner(handle),watch_metrics(count)" +
 				"&workspaces.owner_id=eq." + url.QueryEscape(authSession.UserID) +
 				"&order=created_at.desc"
 			data, err := client.REST(cmd.Context(), http.MethodGet, query, nil, "")
@@ -205,7 +219,7 @@ func newWatchGetCommand(env Environment) *cobra.Command {
 			slug := strings.TrimSpace(args[0])
 
 			data, err := client.REST(cmd.Context(), http.MethodGet,
-				"/rest/v1/watches?select=id,slug,title,description,status,visibility,bbox,window_label,cadence,ttl,expires_at,next_run_at,last_run_at,last_error,share_token,workspaces(handle),watch_metrics(id,observation,index_name,resolution_m,aggregation_interval,plan)&slug=eq."+url.QueryEscape(slug), nil, "")
+				"/rest/v1/watches?select=id,slug,title,description,status,visibility,bbox,window_label,cadence,ttl,expires_at,next_run_at,last_run_at,last_error,share_token,metadata,workspaces(handle),watch_metrics(id,observation,index_name,resolution_m,aggregation_interval,plan)&slug=eq."+url.QueryEscape(slug), nil, "")
 			if err != nil {
 				return apperr.Wrap(err, "read Supabase watch")
 			}
@@ -252,12 +266,23 @@ func newWatchGetCommand(env Environment) *cobra.Command {
 				return apperr.Wrap(err, "parse Supabase watch series")
 			}
 
+			var hook *hostedHookRow
+			data, err = client.REST(cmd.Context(), "GET",
+				"/rest/v1/watch_hooks?watch_id=eq."+url.QueryEscape(watchRow.ID)+"&select=webhook_url,alert_change_percent&limit=1", nil, "")
+			if err == nil {
+				var hooks []hostedHookRow
+				if unmarshalErr := json.Unmarshal(data, &hooks); unmarshalErr == nil && len(hooks) > 0 {
+					hook = &hooks[0]
+				}
+			}
+
 			if session.json {
 				return session.printer.JSONValue(map[string]any{
 					"watch":   watchRow,
 					"metrics": metrics,
 					"runs":    runs,
 					"series":  series,
+					"hook":    hook,
 				})
 			}
 
@@ -287,6 +312,12 @@ func newWatchGetCommand(env Environment) *cobra.Command {
 			}
 			if watchRow.Visibility == "unlisted" && watchRow.ShareToken != "" {
 				session.printer.Field("share", watchRow.ShareToken)
+			}
+			if hook != nil {
+				session.printer.Field("webhook", hook.WebhookURL)
+				if hook.AlertChangePercent != nil {
+					session.printer.Field("alert", fmt.Sprintf("%.1f%% change", *hook.AlertChangePercent))
+				}
 			}
 
 			if len(metrics) > 0 {

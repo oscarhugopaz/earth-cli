@@ -628,3 +628,16 @@ revoke all on function public.earthwatch_set_updated_at() from public, anon, aut
 revoke all on function public.earthwatch_handle_new_user() from public, anon, authenticated;
 revoke all on function public.earthwatch_enforce_watch_limits() from public, anon, authenticated;
 revoke all on function public.earthwatch_enforce_metric_limit() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Migration ledger
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.earthwatch_migrations (
+  name text primary key,
+  applied_at timestamptz not null default now()
+);
+
+insert into public.earthwatch_migrations (name)
+values ('20261210000100_init.sql')
+on conflict do nothing;
