@@ -2,7 +2,7 @@
 
 A developer-friendly CLI for programmable Earth observation. Its
 `earth watch` mode runs scheduled observations on your own Supabase project
-and publishes the viewer with Plak CLI.
+and publishes the viewer with Plak.
 
 `earth` turns Earth observation data into a normal developer primitive. Instead
 of learning STAC, Sentinel product naming, satellite bands, GeoTIFF, OData, or
@@ -391,7 +391,7 @@ both windows without spending quota.
 
 `earth watch` is part of **earth-cli**, an open-source CLI and reference stack
 for ephemeral Earth observation. It runs on your own Supabase project, and its
-viewer can be published with Plak CLI (`earth watch viewer deploy --target
+viewer can be published with Plak (`earth watch viewer deploy --target
 plak`) or any static host; there is no central account.
 
 `earth watch` turns an `earth.yaml` definition into a reproducible watch:
@@ -422,7 +422,7 @@ The hosted runtime is optional and intentionally **bring your own**:
 
 - your Supabase project holds the watches, series, RLS, Cron, and Edge Function;
 - your Copernicus credentials pay for processing;
-- Plak CLI (or your static host) serves the viewer;
+- Plak (or your static host) serves the viewer;
 - there is no central Earthwatch database or account.
 
 The schema, resolved-plan contract, `run-watches` Edge Function, and examples
@@ -697,7 +697,7 @@ internal/config/              defaults, XDG file, env overrides
 internal/output/              tables, JSON, color detection
 internal/skill/               embedded agent skill and safe offline installation
 watch/                        Earthwatch spec, local runner, Supabase blueprint,
-                              Plak CLI viewer deploy
+                              Plak viewer deploy
 internal/apperr/              errors with process exit codes
 internal/version/             build-time version metadata
 ```
@@ -768,7 +768,7 @@ Still planned, and not claimed anywhere in the CLI:
 - MCP integration so agents can use Earth observation as a tool.
 
 `earth-cli` remains independently useful; the hosted watch workflow is optional
-and runs on the user's own Supabase, with the viewer published through Plak CLI
+and runs on the user's own Supabase, with the viewer published through Plak
 or the user's own static host.
 
 See [TODO.md](TODO.md) for the concrete, prioritized backlog.
