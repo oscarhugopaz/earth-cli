@@ -162,8 +162,8 @@ landing and demo viewer remain in `oscarhugopaz/earthwatch`.
 - [x] **P1** Supabase schema, RLS, quotas, TTL, share-token RPC, and resolved
       plan contract.
 - [x] **P1** `run-watches` Edge Function (CDSE request/response validated live).
-- [ ] **P1** `earth watch init`: apply schema, Edge Function, secrets, and cron
-      to the user's own Supabase project.
+- [x] **P1** `earth watch init`: apply schema, Edge Function, secrets, and cron
+      to the user's own Supabase project (validated live on an existing project).
 - [ ] **P1** `earth watch apply`: resolve an observation into a plan and create
       the watch.
 - [ ] **P1** Hosted `earth watch get/list/delete/run`.

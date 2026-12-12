@@ -19,3 +19,9 @@ coverage.out
 
 # Node / Deno dependencies
 node_modules/
+
+# Supabase CLI temp state
+.temp/
+
+# Supabase CLI temp state at the repo root
+/supabase/

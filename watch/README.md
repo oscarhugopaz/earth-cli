@@ -28,8 +28,8 @@ $ earth watch run -f watch/examples/vineyard.yaml
 That executes the watch once through the Earth engine and writes a JSON
 snapshot. The Supabase schema, RLS, quotas, TTL, share-token RPC, resolved-plan
 contract, and the `run-watches` Edge Function are in this folder. The CDSE
-request/response path is validated live. `earth watch init`, `earth watch
-apply`, and the viewer deployer are next. See [PLAN.md](PLAN.md).
+request/response path and the hosted `earth watch init` flow were validated live.
+`earth watch apply` and the viewer deployer are next. See [PLAN.md](PLAN.md).
 
 - Landing and demo: <https://oscarhugopaz.github.io/earthwatch/>
 - Source: <https://github.com/oscarhugopaz/earth-cli/tree/main/watch>
@@ -67,8 +67,8 @@ credentials and never sends your data to a central service. `--print` and
 
 ## Supabase blueprint
 
-The [`supabase/`](supabase/) folder is the backend that `earth watch init` will
-apply to your project:
+The [`supabase/`](supabase/) folder is the backend that `earth watch init`
+applies to your project:
 
 - [`migrations/20261210000100_init.sql`](supabase/migrations/20261210000100_init.sql):
   tables, RLS, quotas, TTL, share-token RPC, and the runner claim function.
@@ -194,15 +194,15 @@ production viewer template will live here when the deployer lands.
 ## Target CLI
 
 ```console
-$ earth watch init --supabase <project-ref>
-$ earth watch apply -f earth.yaml
-$ earth watch viewer deploy --target vercel
+$ earth watch init --supabase <project-ref>   # available now
+$ earth watch apply -f earth.yaml               # next
+$ earth watch viewer deploy --target vercel     # next
 ```
 
-`init` applies the schema, RLS, Edge Function, and Cron to your project. `apply`
-resolves the observation and creates the watch. `viewer deploy` builds the
-static viewer and deploys it to your hosting. The CLI prints the SQL and the
-commands with `--print`/`--dry-run` before touching anything.
+`init` applies the schema, deploys the Edge Function, sets the Copernicus and
+runner secrets, stores the runner secret in Vault, and creates the cron jobs.
+It prints the SQL and commands with `--print`/`--dry-run` before touching
+anything. `apply` and `viewer deploy` are next.
 
 ## Target architecture
 
@@ -249,11 +249,10 @@ What this deliberately does **not** do:
 
 | Version | Scope |
 | --- | --- |
-| **v0 · now** | Watch spec, local `earth watch run`, Supabase blueprint, resolved plan, `run-watches` Edge Function. |
-| **v0.1** | `earth watch init`: apply schema, RLS, Edge Function, and Cron to your Supabase. |
-| **v0.2** | `earth watch apply`: resolved plan, watches, share tokens, TTL, first run. |
-| **v0.3** | `earth watch get/list/delete/run` against the hosted runtime. |
-| **v0.4** | Viewer template + `earth watch viewer deploy` + workspaces. |
+| **v0 · now** | Watch spec, local `earth watch run`, Supabase blueprint, resolved plan, Edge Function, and hosted `earth watch init`. |
+| **v0.1** | `earth watch apply`: resolved plan, watches, share tokens, TTL, first run. |
+| **v0.2** | `earth watch get/list/delete/run` against the hosted runtime. |
+| **v0.3** | Viewer template + `earth watch viewer deploy` + workspaces. |
 | **v1.0** | More providers, threshold alerts, team workspaces, viewer themes. |
 
 ## Layout

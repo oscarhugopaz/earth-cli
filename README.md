@@ -418,9 +418,9 @@ The hosted runtime is optional and intentionally **bring your own**:
 - there is no central Earthwatch database or account.
 
 The schema, resolved-plan contract, `run-watches` Edge Function, and examples
-live in [`watch/`](watch/). `earth watch init`, `earth watch apply`, and
-`earth watch viewer deploy` are the next commands. See
-[`watch/README.md`](watch/README.md) for the full design.
+live in [`watch/`](watch/). `earth watch init --supabase <project-ref>` prepares
+your project; `earth watch apply` and `earth watch viewer deploy` are next.
+See [`watch/README.md`](watch/README.md) for the full design.
 
 ### Machine-readable output
 
@@ -709,8 +709,8 @@ Still planned, and not claimed anywhere in the CLI:
 - additional EO providers (NASA, Landsat, Microsoft Planetary Computer);
 - open-ocean sea-surface temperature (needs a confirmed marine product/band);
 - remote/local raster processing for products the Statistical API cannot serve;
-- hosted Earthwatch commands (`earth watch init`, `apply`, `viewer deploy`) on
-  the user's own Supabase — local `earth watch run` is implemented;
+- hosted Earthwatch commands (`earth watch apply`, `viewer deploy`) on the
+  user's own Supabase — `earth watch init` and local `earth watch run` are implemented;
 - declarative Earth observation as code (`earth.yaml`, `earth plan`,
   `earth apply`);
 - MCP integration so agents can use Earth observation as a tool.

@@ -66,8 +66,9 @@ earth watch run -f earth.yaml
 
 - The spec is `apiVersion: earth/v1` with `spec.area.bbox`, one to three `metrics`, `window`, `every`, `ttl`, and `visibility`.
 - `earth watch run` executes once and writes `data/<name>.json`. It does not schedule or persist anything.
-- The hosted runtime (your own Supabase, Edge Function, scheduler) is documented in `watch/README.md` but is not implemented as CLI commands yet.
-- Do not invent `earth watch init`, `earth watch apply`, scheduling, or alerting commands. Do not ask for or print Supabase service keys.
+- Hosted setup is available with `earth watch init --supabase <project-ref>`. It applies the schema, deploys the Edge Function, sets Copernicus and runner secrets, and creates the cron jobs on the user's own Supabase project.
+- `init` requires the Supabase CLI to be logged in. Use a dedicated project, confirm before changing hosted state, and never print the runner secret or service role key.
+- `earth watch apply`, hosted scheduling commands, and alerting are not implemented yet; do not invent them.
 
 ## Download an asset
 

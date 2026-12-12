@@ -30,6 +30,7 @@ milestone. They will never require a central Earthwatch account.`,
 	}
 
 	cmd.AddCommand(
+		newWatchInitCommand(env),
 		newWatchRunCommand(env),
 		newWatchValidateCommand(env),
 	)

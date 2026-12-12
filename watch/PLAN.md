@@ -67,17 +67,19 @@ verified in Phase 3.
 tests pass, and the function type-checks. The Supabase write path is verified
 end-to-end in Phase 3.
 
-## Phase 3 — `earth watch init`
+## Phase 3 — `earth watch init` · done (live re-run)
 
-- [ ] `earth watch init --supabase <project-ref>`.
-- [ ] Apply migrations with the Supabase CLI or the Management API.
-- [ ] Deploy the Edge Function and set CDSE secrets.
-- [ ] Create the cron schedule.
-- [ ] `--print` and `--dry-run` show every SQL statement and command.
-- [ ] Idempotent re-runs.
+- [x] `earth watch init --supabase <project-ref>`.
+- [x] Apply migrations with the Supabase CLI or the Management API.
+- [x] Deploy the Edge Function and set CDSE secrets.
+- [x] Create the cron schedule.
+- [x] `--print` and `--dry-run` show every SQL statement and command.
+- [x] Idempotent re-runs.
 
 **Done when:** a new user can point the CLI at a fresh Supabase project and get
-the complete backend without opening the dashboard.
+the complete backend without opening the dashboard. The schema migration was
+validated manually and the idempotent init/deploy/secrets/cron path was validated
+live; a fresh-project init run is the final verification.
 
 ## Phase 4 — `earth watch apply`
 
