@@ -30,6 +30,7 @@ func TestSkillInstallCLI(t *testing.T) {
 		})
 		return code, out.String(), stderr.String()
 	}
+	path := filepath.Join(home, ".agents", "skills", "earth", "SKILL.md")
 	code, out, stderr := run("skill", "install", "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("exit=%d stderr=%s", code, stderr)
@@ -38,29 +39,13 @@ func TestSkillInstallCLI(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &results); err != nil {
 		t.Fatal(err)
 	}
-	if len(results) != 1 || results[0].Path != filepath.Join(project, ".agents", "skills", "earth", "SKILL.md") {
+	if len(results) != 1 || results[0].Path != path || results[0].Status != "installed" {
 		t.Fatalf("results=%v", results)
 	}
 	code, out, stderr = run("skill", "install")
 	if code != 0 || !strings.Contains(out, "unchanged:") {
 		t.Fatalf("exit=%d out=%s stderr=%s", code, out, stderr)
 	}
-	code, out, stderr = run("skill", "install", "--global", "--all", "--json")
-	if code != 0 {
-		t.Fatalf("exit=%d stderr=%s", code, stderr)
-	}
-	if err := json.Unmarshal([]byte(out), &results); err != nil {
-		t.Fatal(err)
-	}
-	if len(results) != 3 {
-		t.Fatalf("all results=%v", results)
-	}
-	for _, result := range results {
-		if !strings.HasPrefix(result.Path, home+string(filepath.Separator)) {
-			t.Fatalf("wrong scope: %v", result)
-		}
-	}
-	path := filepath.Join(project, ".agents", "skills", "earth", "SKILL.md")
 	if err := os.WriteFile(path, []byte("custom"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -73,8 +58,9 @@ func TestSkillInstallCLI(t *testing.T) {
 		t.Fatalf("exit=%d out=%s stderr=%s", code, out, stderr)
 	}
 	for _, args := range [][]string{
-		{"skill", "install", "--agent", "unknown"},
-		{"skill", "install", "--agent", "claude", "--all"},
+		{"skill", "install", "--global"},
+		{"skill", "install", "--agent", "claude"},
+		{"skill", "install", "--all"},
 		{"skill", "install", "extra"},
 	} {
 		code, _, stderr = run(args...)

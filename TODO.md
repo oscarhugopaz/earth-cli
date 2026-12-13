@@ -8,13 +8,12 @@ Priority legend:
 - **P1** — high-value next features.
 - **P2** — nice to have / longer term.
 
-Status: **v0.6.2-dev**.
+Status: **v0.7.0-dev**.
 
 ## Pending
 
-### v0.6.2 — security (unreleased)
-- [x] Minimum Go raised to **1.26.12** for the `net/http` standard library
-      fixes released in Go 1.26.11/1.26.12.
+### Next
+- No committed items yet. See the sections below for candidate work.
 
 ## Released
 
@@ -94,6 +93,22 @@ Status: **v0.6.2-dev**.
 - [x] CI tests 1.26.x and stable, builds and scans with the exact `go.mod`
       toolchain, and runs `govulncheck` (`make vuln`) on every push to main and
       every pull request.
+
+### v0.7.0
+- [x] Earthwatch migrated into the CLI: local `earth watch validate`, `plan`,
+      and `run`.
+- [x] Hosted watch workflow on the user's own Supabase: `init`, magic-link
+      `login`, `apply`, `get/list/run/delete`, `share`, `usage`, and
+      `workspace`.
+- [x] Viewer template with static export, local serve/open, and deploy through
+      Plak CLI.
+- [x] Webhooks with HMAC signing, delivery retries, and change alerts.
+- [x] **Breaking:** watch definitions use the `earth/v1` API.
+- [x] Minimum Go raised to **1.26.12** for the `net/http` standard library
+      fixes released in Go 1.26.11/1.26.12.
+- [x] **Breaking:** `earth skill install` always targets the shared global
+      `~/.agents/skills/earth`; `--global`, `--agent`, and `--all` were removed.
+      Homebrew now runs `earth skill install --force` after install and upgrade.
 
 ## Observations
 
@@ -209,7 +224,7 @@ landing and demo viewer remain in `oscarhugopaz/earthwatch`.
 
 ## Release / CI / Homebrew
 
-- [x] Releases v0.1.0 → v0.6.1 published with Homebrew tap updates.
+- [x] Releases v0.1.0 → v0.7.0 published with Homebrew tap updates.
 - [x] **P1** Add `earth-cli` to `homebrew-tap/audit.yml`.
 - [ ] **P2** Dependabot for Go modules and GitHub Actions.
 - [ ] **P2** SBOM generation and artifact signing (cosign).

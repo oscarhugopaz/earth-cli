@@ -527,56 +527,28 @@ Homebrew installs completions automatically.
 
 ## Agent skill
 
-Earth includes a portable `earth` skill in its binary. Install it offline:
+Earth includes a portable `earth` skill in its binary. Install or refresh it
+offline for the current user:
 
 ```bash
-earth skill install                    # .agents/skills/earth/SKILL.md
-earth skill install --global           # ~/.agents/skills/earth/SKILL.md
-earth skill install --agent claude
-earth skill install --agent codex
-earth skill install --agent opencode
-earth skill install --agent pi
-earth skill install --agent hermes
-earth skill install --all
-earth skill install --global --all
+earth skill install
+earth skill install --force   # refresh after a manual binary upgrade
 ```
 
-The default scope is the **current working directory**, not necessarily the
-repository root. No agent executable is required. The skill teaches discovery,
-observations, comparisons, configuration, downloads, quota controls, and honest
-interpretation of measurements.
-
-| `--agent` | Project location | Global location |
-| --- | --- | --- |
-| `agents` (default), `codex` | `.agents/skills/earth` | `~/.agents/skills/earth` |
-| `claude` | `.claude/skills/earth` | `~/.claude/skills/earth` |
-| `opencode` | `.opencode/skills/earth` | `~/.config/opencode/skills/earth` |
-| `pi` | `.pi/skills/earth` | `~/.pi/agent/skills/earth` |
-| `hermes` | `.hermes/skills/earth` | `~/.hermes/skills/earth` |
-
-Global pi and Hermes destinations respect `PI_CODING_AGENT_DIR` and
-`HERMES_HOME`, respectively. Other custom discovery paths are not inferred.
-
-`--all` installs into shared `.agents` and `.claude` locations; globally it
-also installs into Hermes. Shared locations cover Codex, OpenCode and pi, and
-project `.agents` covers Hermes after project trust. Identical destination paths
-are deduplicated. `--agent` and `--all` are mutually exclusive.
+It is written to `~/.agents/skills/earth/SKILL.md`, the shared location that
+Codex, OpenCode and pi discover. No agent executable is required. The skill
+teaches discovery, observations, comparisons, configuration, downloads, quota
+controls, and honest interpretation of measurements.
 
 Identical files are left untouched. Different content requires `--force`;
 only `SKILL.md` is replaced, never other files. Symlinks and non-regular files
-are rejected even with `--force`. Conflicts are checked across all destinations
-before writing; an I/O failure may still leave earlier destinations installed.
-`--json` returns an array of `{path, status}` (`installed`, `updated`, or
-`unchanged`). With Homebrew, installation and upgrades run
-`earth skill install --global --force` automatically
-(`post_install_steps` in the formula); with a manually downloaded binary,
-run it once yourself after upgrading to refresh the bundled skill.
+are rejected even with `--force`. `--json` returns an array of `{path, status}`
+(`installed`, `updated`, or `unchanged`). With Homebrew, installation and
+upgrades run `earth skill install --force` automatically (`post_install_steps`
+in the formula); with a manually downloaded binary, run it once yourself after
+upgrading to refresh the bundled skill.
 
 Installation does **not** alter agent configuration or grant project trust.
-For Hermes project discovery, run installation from the Git repository root
-(the nearest ancestor containing `.git`); Hermes does not discover these skills
-outside a Git project or from arbitrary nested directories. Hermes may require
-`hermes skills trust`, and pi may request project trust.
 Follow the agent's own prompt; restart or reload it if needed for discovery.
 
 ## Configuration

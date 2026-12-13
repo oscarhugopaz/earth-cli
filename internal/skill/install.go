@@ -14,73 +14,12 @@ import (
 //go:embed SKILL.md
 var content []byte
 
-// Targets resolves skill directories without requiring agent executables.
-// An empty agent selects the shared .agents location.
-func Targets(project, home, agent string, global, all bool, lookup func(string) (string, bool)) ([]string, error) {
-	if all && agent != "" {
-		return nil, fmt.Errorf("--agent and --all are mutually exclusive")
+// Target returns the shared global skill directory for the current user.
+func Target(home string) (string, error) {
+	if home == "" {
+		return "", fmt.Errorf("cannot determine user home directory")
 	}
-	base := project
-	if global {
-		base = home
-		if base == "" {
-			return nil, fmt.Errorf("cannot determine user home directory")
-		}
-	}
-	shared := filepath.Join(base, ".agents", "skills", "earth")
-	claude := filepath.Join(base, ".claude", "skills", "earth")
-	hermes := filepath.Join(base, ".hermes", "skills", "earth")
-	if global {
-		if dir, ok := lookup("HERMES_HOME"); ok && dir != "" {
-			hermes = filepath.Join(dir, "skills", "earth")
-		}
-	}
-	var paths []string
-	if all {
-		paths = []string{shared, claude}
-		if global {
-			paths = append(paths, hermes)
-		}
-	} else {
-		switch agent {
-		case "", "agents", "codex":
-			paths = []string{shared}
-		case "claude":
-			paths = []string{claude}
-		case "hermes":
-			paths = []string{hermes}
-		case "opencode":
-			dir := filepath.Join(base, ".opencode")
-			if global {
-				dir = filepath.Join(home, ".config", "opencode")
-			}
-			paths = []string{filepath.Join(dir, "skills", "earth")}
-		case "pi":
-			dir := filepath.Join(base, ".pi")
-			if global {
-				dir = filepath.Join(home, ".pi", "agent")
-				if override, ok := lookup("PI_CODING_AGENT_DIR"); ok && override != "" {
-					dir = override
-				}
-			}
-			paths = []string{filepath.Join(dir, "skills", "earth")}
-		default:
-			return nil, fmt.Errorf("unknown agent %q; choose agents, claude, codex, opencode, pi, or hermes", agent)
-		}
-	}
-	seen := map[string]bool{}
-	var result []string
-	for _, path := range paths {
-		path, err := filepath.Abs(path)
-		if err != nil {
-			return nil, err
-		}
-		if !seen[path] {
-			seen[path] = true
-			result = append(result, path)
-		}
-	}
-	return result, nil
+	return filepath.Join(home, ".agents", "skills", "earth"), nil
 }
 
 // Result describes one installed SKILL.md: installed, updated, or unchanged.
@@ -89,46 +28,38 @@ type Result struct {
 	Status string `json:"status"`
 }
 
-// Install preflights all destinations before writing, then publishes each file
-// atomically. Other files in the skill directory are never modified.
-func Install(dirs []string, force bool) ([]Result, error) {
-	results := make([]Result, 0, len(dirs))
-	for _, dir := range dirs {
-		if err := checkDirectories(dir, false); err != nil {
-			return nil, err
-		}
-		path := filepath.Join(dir, "SKILL.md")
-		status := "installed"
-		info, err := os.Lstat(path)
-		if err == nil {
-			if !info.Mode().IsRegular() {
-				return nil, fmt.Errorf("refusing non-regular skill file %q", path)
-			}
-			data, err := os.ReadFile(path)
-			if err != nil {
-				return nil, err
-			}
-			if bytes.Equal(data, content) {
-				status = "unchanged"
-			} else if !force {
-				return nil, fmt.Errorf("skill %q has different content; use --force to replace it", path)
-			} else {
-				status = "updated"
-			}
-		} else if !errors.Is(err, os.ErrNotExist) {
-			return nil, err
-		}
-		results = append(results, Result{Path: path, Status: status})
+// Install writes the embedded skill into dir. Identical files are left
+// untouched; different content requires force. Other files in dir are never
+// modified.
+func Install(dir string, force bool) (Result, error) {
+	if err := checkDirectories(dir, false); err != nil {
+		return Result{}, err
 	}
-	for i, result := range results {
-		if result.Status == "unchanged" {
-			continue
+	path := filepath.Join(dir, "SKILL.md")
+	status := "installed"
+	info, err := os.Lstat(path)
+	if err == nil {
+		if !info.Mode().IsRegular() {
+			return Result{}, fmt.Errorf("refusing non-regular skill file %q", path)
 		}
-		if err := writeSkill(filepath.Dir(result.Path), force); err != nil {
-			return results[:i], fmt.Errorf("install %q: %w", result.Path, err)
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return Result{}, err
 		}
+		if bytes.Equal(data, content) {
+			return Result{Path: path, Status: "unchanged"}, nil
+		}
+		if !force {
+			return Result{}, fmt.Errorf("skill %q has different content; use --force to replace it", path)
+		}
+		status = "updated"
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return Result{}, err
 	}
-	return results, nil
+	if err := writeSkill(dir, force); err != nil {
+		return Result{}, fmt.Errorf("install %q: %w", path, err)
+	}
+	return Result{Path: path, Status: status}, nil
 }
 
 // checkDirectories rejects symlinks and non-directories rather than writing
